@@ -23,7 +23,9 @@ namespace YtmWindows.App;
 public sealed partial class MainWindow : Window
 {
     private readonly SessionService _session = App.Services.GetRequiredService<SessionService>();
-    private readonly TaskbarButtons? _taskbarButtons;
+    private readonly TaskbarButtons _taskbarButtons;
+    private readonly Tray _tray;
+    private readonly WindowMessages _messages;
     private readonly YouTubeMusicApi _api = App.Services.GetRequiredService<YouTubeMusicApi>();
     private readonly SettingsStore _settings = App.Services.GetRequiredService<SettingsStore>();
 
@@ -38,27 +40,60 @@ public sealed partial class MainWindow : Window
             MiniPlayerWindow.CloseMini();
             ShowLogin();
         });
-        Closed += (_, _) =>
-        {
-            _isClosed = true;
-            Program.Instance.StopAnswering(); // a start from now on waits until this one is gone
-            // The dispatcher queue runs on after XAML is gone; a timer that then touches a control ends in a crash
-            DevSnapshot.Stop();
-            ShellPage.Current?.StopTimers();
-            MiniPlayerWindow.CloseSilently();
-            _taskbarButtons?.Dispose();
-            App.Services.GetRequiredService<Services.DiscordPresenceService>().Stop();
-            App.Services.GetRequiredService<Services.PhoneRemoteService>().Stop();
-            App.Services.GetRequiredService<PlaybackService>().Dispose();
-            if (!_isReplaced) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
-        };
+        Closed += (_, _) => CleanUp(installUpdate: !_isReplaced);
         DevSnapshot.Start(this);
+        var hwnd = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
+        var playback = App.Services.GetRequiredService<PlaybackService>();
         // Previous/play/next in the window preview of the taskbar
-        _taskbarButtons = new TaskbarButtons(Win32Interop.GetWindowFromWindowId(AppWindow.Id),
-            App.Services.GetRequiredService<PlaybackService>());
+        _taskbarButtons = new TaskbarButtons(hwnd, playback);
+        _tray = new Tray(this, playback, _settings);
+        _messages = new WindowMessages(hwnd, OnMessage);
+        AppWindow.Closing += (_, e) =>
+        {
+            // Before the sign-in nothing plays, so there is no reason to stay
+            if (_quits || ShellPage.Current is null || !_tray.KeepsRunning) return;
+            e.Cancel = true;
+            HideWindow();
+            _tray.ShowHintOnce();
+        };
     }
 
-    private bool _isClosed;
+    /// <summary>
+    /// The app ends: nothing may go on that touches a control or belongs to Windows. Everything the user has set is saved already or
+    /// is now.
+    /// </summary>
+    private void CleanUp(bool installUpdate)
+    {
+        if (IsClosed) return;
+        IsClosed = true;
+        Program.Instance.StopAnswering(); // a start from now on waits until this one is gone
+        // The dispatcher queue runs on after XAML is gone; a timer that then touches a control ends in a crash
+        DevSnapshot.Stop();
+        ShellPage.Current?.StopTimers();
+        MiniPlayerWindow.CloseSilently();
+        _tray.Dispose();
+        _taskbarButtons.Dispose();
+        _messages.Dispose();
+        App.Services.GetRequiredService<Services.DiscordPresenceService>().Stop();
+        App.Services.GetRequiredService<Services.PhoneRemoteService>().Stop();
+        App.Services.GetRequiredService<PlaybackService>().Dispose();
+        if (installUpdate) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
+    }
+
+    private bool OnMessage(uint message, nint wParam, nint lParam)
+    {
+        const uint WM_ENDSESSION = 0x0016;
+        if (message != WM_ENDSESSION || wParam == 0) return false;
+        // Windows signs out or shuts down, or an installer wants the files. The process may be gone right after this message, so the
+        // update that is waiting must not start now; the next start installs it
+        Log.Info("Windows ends the app");
+        _quits = true;
+        CleanUp(installUpdate: false);
+        DispatcherQueue.TryEnqueue(Close); // an installer waits for the process to end
+        return false;
+    }
+
+    public bool IsClosed { get; private set; }
     /// <summary>The installer is about to replace or remove the app; an update that installs itself now would get in its way.</summary>
     private bool _isReplaced;
 
@@ -68,7 +103,7 @@ public sealed partial class MainWindow : Window
         var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var queued = DispatcherQueue.TryEnqueue(() =>
         {
-            if (_isClosed)
+            if (IsClosed)
             {
                 done.SetResult(false);
                 return;
@@ -85,26 +120,67 @@ public sealed partial class MainWindow : Window
         return queued ? done.Task : Task.FromResult(false);
     }
 
-    /// <summary>Back to the user from wherever it is: minimized, behind other windows or while only the miniplayer is there.</summary>
+    /// <summary>The window is closed and the app only sits in the notification area.</summary>
+    public bool IsHidden { get; private set; }
+    /// <summary>For what moves all the time while music plays.</summary>
+    public event Action? HiddenChanged;
+
+    /// <summary>For a start without a window, see <see cref="Program.InTray"/>.</summary>
+    public void HideWindow()
+    {
+        if (IsHidden) return;
+        IsHidden = true;
+        AppWindow.Hide();
+        _taskbarButtons.Rest();
+        ShellPage.Current?.Rest(true);
+        HiddenChanged?.Invoke();
+    }
+
+    /// <summary>The page is up to date again before anyone sees it.</summary>
+    private void Unhide()
+    {
+        if (!IsHidden) return;
+        IsHidden = false;
+        ShellPage.Current?.Rest(false);
+        HiddenChanged?.Invoke();
+        App.Services.GetRequiredService<VisibleSongPreloader>().Wake();
+    }
+
+    /// <summary>
+    /// Back to the user from wherever it is: minimized, hidden, behind other windows or while only the miniplayer is there.
+    /// </summary>
     public void BringToFront()
     {
+        _tray.Dismiss();
         MiniPlayerWindow.CloseMini();
+        Unhide();
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         DevSnapshot.Show(this);
         if (!DevSnapshot.IsOn) Foreground.Take(this);
     }
 
-    /// <summary>Ends the app.</summary>
-    public void Quit() => Close();
+    /// <summary>Ends the app, also if closing only hides the window.</summary>
+    public void Quit()
+    {
+        _quits = true;
+        Close();
+    }
+
+    private bool _quits;
+
+    /// <summary>Installs the update that is ready. The window only comes back if there was one.</summary>
+    public void RestartForUpdate() =>
+        App.Services.GetRequiredService<UpdateService>().ApplyAndRestart(IsHidden ? [Program.TrayArgument] : []);
 
     /// <summary>While the miniplayer opens, the main window goes to the taskbar.</summary>
     public void MinimizeForMiniPlayer()
     {
-        if (AppWindow.Presenter is OverlappedPresenter p) p.Minimize();
+        if (!IsHidden && AppWindow.Presenter is OverlappedPresenter p) p.Minimize(); // a hidden one would come back to the taskbar
     }
 
     public void RestoreFromMiniPlayer()
     {
+        Unhide();
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
         Activate();
     }
@@ -220,6 +296,7 @@ public sealed partial class MainWindow : Window
     public void ApplyDesign(AppDesign design)
     {
         MiniPlayerWindow.CloseMini(); // its window would keep the old look
+        _tray.Dismiss();
         Designs.Load(design);
         Root.Background = Designs.Get<Brush>("YtmFrameBrush");
         RootFrame.FontFamily = Designs.Get<FontFamily>("YtmTextFont");

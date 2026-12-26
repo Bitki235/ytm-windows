@@ -404,6 +404,7 @@ public sealed partial class ShellPage : Page
         App.MainWindow.Activated += OnWindowActivated;
         _runtime.Changed += OnRuntimeChanged;
         ShowRuntime();
+        Rest(App.MainWindow.IsHidden); // built again while nobody looks, or started without a window
     }
 
     // ---------- Deno / Node.js ----------
@@ -492,7 +493,7 @@ public sealed partial class ShellPage : Page
         Motion.Arrive(bar, y: fromBelow ? 24 : -24);
     }
 
-    private void UpdateRestart_Click(object sender, RoutedEventArgs e) => _updates.ApplyAndRestart();
+    private void UpdateRestart_Click(object sender, RoutedEventArgs e) => App.MainWindow.RestartForUpdate();
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
@@ -509,6 +510,26 @@ public sealed partial class ShellPage : Page
         _phoneGlow.Stop();
         VM.Playlists.CollectionChanged -= OnPlaylistsChanged;
         if (Current == this) Current = null;
+    }
+
+    private bool _rests;
+
+    /// <summary>
+    /// The window is hidden while the music plays on: nothing that is only there to be looked at runs. What changes meanwhile still
+    /// arrives, so everything is right when the window comes back.
+    /// </summary>
+    public void Rest(bool rests)
+    {
+        if (_rests == rests) return;
+        _rests = rests;
+        Player.Rest(rests);
+        Queue.Rest(rests);
+        NowQueue.Rest(rests);
+        // A message that nobody could see keeps its time until the window is back
+        if (rests) _errorTimer.Stop();
+        else if (ErrorBar.IsOpen && !_errorNeedsRuntime) _errorTimer.Start();
+        LayoutRoot.Visibility = Ui.Collapsed(rests);
+        if (!rests) UpdateLayout();
     }
 
     /// <summary>The main window closes: no timer may touch the page once XAML is gone.</summary>
@@ -1077,7 +1098,7 @@ public sealed partial class ShellPage : Page
         _errorTimer.Stop();
         if (stay) return;
         _errorTimer.Interval = TimeSpan.FromSeconds(details is null ? 6 : 12); // time to find and open the details
-        _errorTimer.Start();
+        if (!_rests) _errorTimer.Start();
     }
 
     private void ErrorDetails_Opened(object? sender, EventArgs e)

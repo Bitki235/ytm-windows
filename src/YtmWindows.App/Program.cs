@@ -18,6 +18,13 @@ public static class Program
     /// <summary>The app was started again by the updater, not by the user.</summary>
     public static bool Restarted { get; private set; }
 
+    /// <summary>
+    /// Argument to start without a window, only as the symbol in the notification area. After an update the app comes back like
+    /// this if its window was closed before.
+    /// </summary>
+    public const string TrayArgument = "--tray";
+    public static bool InTray { get; private set; }
+
     /// <summary>Answers further starts of the app with this data folder; see <see cref="SingleInstance"/>.</summary>
     public static SingleInstance Instance { get; private set; } = null!;
 
@@ -38,7 +45,8 @@ public static class Program
         if (instance is null) return;
         Instance = instance;
         // Not twice in a row: if the update fails, the old version has to start
-        if (!Restarted && VelopackUpdateClient.ApplyWaiting()) return;
+        if (!Restarted && VelopackUpdateClient.ApplyWaiting(args)) return;
+        InTray = args.Contains(TrayArgument);
 
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(p =>

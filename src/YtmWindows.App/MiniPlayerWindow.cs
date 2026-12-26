@@ -192,7 +192,8 @@ public sealed class MiniPlayerWindow : Window
         if (_instance != this) return;
         _instance = null;
         SaveRect();
-        App.MainWindow.RestoreFromMiniPlayer();
+        // The main window was closed before: then this was the last one, and the app stays in the notification area
+        if (!App.MainWindow.IsHidden) App.MainWindow.RestoreFromMiniPlayer();
         ShellPage.Current?.FollowCover();
     }
 

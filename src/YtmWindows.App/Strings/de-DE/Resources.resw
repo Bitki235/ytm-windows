@@ -370,13 +370,25 @@
   <data name="StartMix.ToolTipService.ToolTip" xml:space="preserve"><value>Mix mit ähnlichen Titeln starten</value></data>
   <data name="StartView.Text" xml:space="preserve"><value>Startansicht</value></data>
   <data name="StartViewComboBox.AutomationProperties.Name" xml:space="preserve"><value>Startansicht</value></data>
-  <data name="Startup.Text" xml:space="preserve"><value>Start</value></data>
+  <data name="Startup.Text" xml:space="preserve"><value>Start und Fenster</value></data>
   <data name="StorageAndAccount.Text" xml:space="preserve"><value>Speicher und Konto</value></data>
   <data name="Subscriptions.Content" xml:space="preserve"><value>Abos</value></data>
   <data name="Taskbar.Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Taskbar.Play" xml:space="preserve"><value>Wiedergabe</value></data>
   <data name="ToggleLibrary.ToolTipService.ToolTip" xml:space="preserve"><value>In der Mediathek speichern bzw. daraus entfernen</value></data>
   <data name="TopResult.Text" xml:space="preserve"><value>Top-Ergebnis</value></data>
+  <data name="TrayHint_Playing" xml:space="preserve"><value>Die Musik läuft weiter</value></data>
+  <data name="TrayHint_Title" xml:space="preserve"><value>YTM läuft weiter</value></data>
+  <data name="TrayHintOk.Content" xml:space="preserve"><value>Verstanden</value></data>
+  <data name="TrayHintText.Text" xml:space="preserve"><value>Die App ist jetzt hier im Infobereich neben der Uhr, vielleicht hinter dem Pfeil. Ein Klick auf das Symbol öffnet das Fenster. Beenden kannst du sie mit einem Rechtsklick darauf.</value></data>
+  <data name="TrayMenu.AutomationProperties.Name" xml:space="preserve"><value>Wiedergabe und App</value></data>
+  <data name="TrayMini.Text" xml:space="preserve"><value>Miniplayer</value></data>
+  <data name="TrayOpen.Text" xml:space="preserve"><value>Öffnen</value></data>
+  <data name="TrayQuit.Text" xml:space="preserve"><value>Beenden</value></data>
+  <data name="TraySetting.Header" xml:space="preserve"><value>Beim Schließen im Infobereich weiterspielen</value></data>
+  <data name="TraySetting.OffContent" xml:space="preserve"><value>Aus</value></data>
+  <data name="TraySetting.OnContent" xml:space="preserve"><value>An</value></data>
+  <data name="TraySettingHint.Text" xml:space="preserve"><value>Die App bleibt als Symbol neben der Uhr. Ein Klick darauf öffnet das Fenster, ein Rechtsklick zeigt das Menü mit „Beenden“.</value></data>
   <data name="UiLanguage.Text" xml:space="preserve"><value>Sprache der App</value></data>
   <data name="UiLanguageComboBox.AutomationProperties.Name" xml:space="preserve"><value>Sprache der App</value></data>
   <data name="UiLanguageHint.Text" xml:space="preserve"><value>Sprache von Menüs und Schaltflächen. Gilt sofort.</value></data>

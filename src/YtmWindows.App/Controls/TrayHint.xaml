@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="YtmWindows.App.Controls.TrayHint"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{StaticResource YtmTextFont}">
+
+    <Border Style="{StaticResource TrayPaneStyle}" Width="340">
+        <Grid Padding="{StaticResource TrayHintPadding}" ColumnSpacing="14" RowSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource AppMarkStyle}" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xF5B0;" FontSize="10" Foreground="{StaticResource OnBrandBrush}" Margin="1,0,0,0" />
+            </Border>
+            <TextBlock x:Name="Heading" Grid.Column="1" FontSize="16" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Center"
+                       AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock x:Name="Body" x:Uid="TrayHintText" Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" MaxLines="0"
+                       Style="{StaticResource SecondaryTextStyle}" />
+            <Button x:Name="OkButton" x:Uid="TrayHintOk" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0" HorizontalAlignment="Left"
+                    Style="{StaticResource PillPrimaryButtonStyle}" Click="Ok_Click" />
+        </Grid>
+    </Border>
+</UserControl>

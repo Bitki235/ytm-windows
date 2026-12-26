@@ -78,6 +78,10 @@ public sealed record AppSettings
     public double Volume { get; init; } = 80;
     /// <summary>The miniplayer stays above other windows.</summary>
     public bool MiniPlayerOnTop { get; init; } = true;
+    /// <summary>Closing the window hides it and leaves the app in the notification area. Off by default: closing closes.</summary>
+    public bool KeepInTray { get; init; }
+    /// <summary>The user has been told once where the app goes then.</summary>
+    public bool TrayHintShown { get; init; }
     /// <summary>Look for new releases in the background and download them (installed app only).</summary>
     public bool AutoUpdate { get; init; } = true;
     /// <summary>Show the playing song on the Discord profile. Off by default: other people see it.</summary>

@@ -128,8 +128,26 @@ public sealed partial class PlayerBar : UserControl
         VolumePanel.Margin = new Thickness(0, 0, Options.Padding.Right + after - 4, 0);
     }
 
+    private bool _rests;
+
+    /// <summary>The window is hidden: time and progress line stand still, or they would be laid out four times a second for nobody.</summary>
+    public void Rest(bool rests)
+    {
+        if (_rests == rests) return;
+        _rests = rests;
+        if (rests)
+        {
+            Bindings.StopTracking();
+            return;
+        }
+        Bindings.Update(); // follows the player again
+        UpdateRating();
+        OnPlayerChanged(this, new PropertyChangedEventArgs(nameof(PlaybackService.PositionSeconds)));
+    }
+
     private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (_rests) return;
         if (e.PropertyName == nameof(PlaybackService.Current))
         {
             UpdateRating();

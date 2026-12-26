@@ -65,6 +65,7 @@ public partial class App : Application
         store.Load();
         // Kept in the file, so that closing the app halfway through does not skip the rest
         if (store.IsNew && Services.GetRequiredService<SessionService>().Load() is null) store.Update(s => s with { Onboarding = true });
+        if (DemoMode.Tray is not null) store.Update(s => s with { KeepInTray = true });
         var settings = store.Current;
         Loc.Apply(settings.UiLanguage);
         Designs.Load(settings.Design);
@@ -75,8 +76,12 @@ public partial class App : Application
             Services.GetRequiredService<PlaybackService>().RuntimeInstalled();
             if (ShellPage.Current is not null) MainWindow.WarmUp(); // otherwise the shell does it, once the session is known
         });
-        DevSnapshot.Show(MainWindow);
-        if (Program.Restarted) Foreground.Take(MainWindow);
+        if (Program.InTray && settings.KeepInTray) MainWindow.HideWindow();
+        else
+        {
+            DevSnapshot.Show(MainWindow);
+            if (Program.Restarted) Foreground.Take(MainWindow);
+        }
         _ = MainWindow.StartAsync();
         Services.GetRequiredService<DiscordPresenceService>().Start();
         Services.GetRequiredService<PhoneRemoteService>().Start();
@@ -142,7 +147,8 @@ public partial class App : Application
         {
             var settings = sp.GetRequiredService<SettingsStore>();
             var preloader = new VisibleSongPreloader(sp.GetRequiredService<StreamUrlCache>(),
-                sp.GetRequiredService<StreamHeads>(), () => settings.Current.Preload);
+                sp.GetRequiredService<StreamHeads>(),
+                () => MainWindow is { IsHidden: true } ? PreloadLevel.Off : settings.Current.Preload); // nobody sees the songs
             settings.Changed += _ => preloader.Wake(); // level or quality
             return preloader;
         });

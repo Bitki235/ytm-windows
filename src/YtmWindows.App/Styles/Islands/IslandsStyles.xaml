@@ -820,6 +820,41 @@
         <Setter Property="Foreground" Value="{StaticResource YtmOnPrimaryBrush}" />
     </Style>
 
+    <!-- Menu of the symbol in the notification area, cut into slices like all menus (IslandsMenus.xaml): 26 around, 6 inside of it 20.
+         The song has the tone of the album head -->
+    <Style x:Key="TrayPaneStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource YtmPaneBrush}" />
+        <Setter Property="CornerRadius" Value="26" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style x:Key="TrayPanelStyle" TargetType="StackPanel">
+        <Setter Property="Spacing" Value="3" />
+    </Style>
+    <Style x:Key="TrayNowStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource YtmContainerBrush}" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+    <CornerRadius x:Key="TrayCoverRadius">6</CornerRadius>
+    <Style x:Key="TrayTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+    </Style>
+    <Style x:Key="TrayDividerStyle" TargetType="Border">
+        <Setter Property="Visibility" Value="Collapsed" />
+    </Style>
+    <Style x:Key="TrayItemStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+    <Thickness x:Key="TrayHintPadding">14</Thickness>
+
     <!-- Player page: beside the side bar, a pane that frames the cover and one for queue and lyrics -->
     <Style x:Key="NowPlayingStyle" TargetType="Grid">
         <Setter Property="Grid.Column" Value="1" />

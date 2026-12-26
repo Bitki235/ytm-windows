@@ -19,7 +19,13 @@ public class UpdateServiceTests
             return Error is null ? Task.FromResult(Newer) : Task.FromException<string?>(Error);
         }
 
-        public void ApplyAndRestart() => Restarts++;
+        public void ApplyAndRestart(params string[] arguments)
+        {
+            Restarts++;
+            RestartArguments = arguments;
+        }
+
+        public string[] RestartArguments { get; private set; } = [];
         public void ApplyOnExit() => ExitApplies++;
     }
 
@@ -157,9 +163,10 @@ public class UpdateServiceTests
         await service.CheckNowAsync();
 
         service.ApplyOnExit();
-        service.ApplyAndRestart();
+        service.ApplyAndRestart("--tray");
 
         Assert.Equal(1, client.ExitApplies);
         Assert.Equal(1, client.Restarts);
+        Assert.Equal(["--tray"], client.RestartArguments); // the window stays away if there was none before
     }
 }

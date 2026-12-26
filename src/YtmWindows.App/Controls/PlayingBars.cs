@@ -55,12 +55,14 @@ public sealed partial class PlayingBars : Grid
         {
             _loaded = true;
             _playback.PropertyChanged += OnPlaybackChanged;
+            App.MainWindow.HiddenChanged += Update;
             Update();
         };
         Unloaded += (_, _) =>
         {
             _loaded = false;
             _playback.PropertyChanged -= OnPlaybackChanged;
+            App.MainWindow.HiddenChanged -= Update;
             Update();
         };
     }
@@ -79,7 +81,7 @@ public sealed partial class PlayingBars : Grid
     private void Update()
     {
         Visibility = IsActive ? Visibility.Visible : Visibility.Collapsed;
-        var run = IsActive && _loaded && _playback.IsPlaying;
+        var run = IsActive && _loaded && _playback.IsPlaying && !App.MainWindow.IsHidden;
         if (run)
         {
             var animation = Animation();

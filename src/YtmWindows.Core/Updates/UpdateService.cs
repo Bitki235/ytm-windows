@@ -13,7 +13,8 @@ public interface IUpdateClient
     Task<string?> DownloadNewerAsync(CancellationToken ct);
 
     /// <summary>Closes the app, installs the downloaded release and starts it again.</summary>
-    void ApplyAndRestart();
+    /// <param name="arguments">For the new start.</param>
+    void ApplyAndRestart(params string[] arguments);
 
     /// <summary>Installs the downloaded release once the app has exited, without starting it again.</summary>
     void ApplyOnExit();
@@ -49,13 +50,14 @@ public sealed class VelopackUpdateClient : IUpdateClient
     /// Installs a release that was downloaded earlier but not installed, for example because Windows was shut down. If it
     /// returns true, the app has to exit at once; it is started again afterwards.
     /// </summary>
-    public static bool ApplyWaiting()
+    /// <param name="arguments">Those of this start, for the next one.</param>
+    public static bool ApplyWaiting(string[] arguments)
     {
         try
         {
             var manager = CreateManager();
             if (!manager.IsInstalled || manager.IsPortable || manager.UpdatePendingRestart is not { } waiting) return false;
-            manager.WaitExitThenApplyUpdates(waiting, silent: true, restart: true);
+            manager.WaitExitThenApplyUpdates(waiting, silent: true, restart: true, arguments);
             return true;
         }
         catch (Exception ex)
@@ -66,10 +68,10 @@ public sealed class VelopackUpdateClient : IUpdateClient
     }
 
     // Like ApplyUpdatesAndRestart, but without the progress window of Velopack: it takes about two seconds
-    public void ApplyAndRestart()
+    public void ApplyAndRestart(params string[] arguments)
     {
         if (_downloaded is null) return;
-        _manager.WaitExitThenApplyUpdates(_downloaded.TargetFullRelease, silent: true, restart: true);
+        _manager.WaitExitThenApplyUpdates(_downloaded.TargetFullRelease, silent: true, restart: true, arguments);
         Environment.Exit(0);
     }
 
@@ -151,11 +153,12 @@ public sealed class UpdateService(IUpdateClient client, Func<bool> enabled, Func
     }
 
     /// <summary>Restarts into the downloaded release.</summary>
-    public void ApplyAndRestart()
+    /// <param name="arguments">For the new start, e.g. to come back without a window.</param>
+    public void ApplyAndRestart(params string[] arguments)
     {
         if (ReadyVersion is null) return;
         Log.Info($"Restarting to install {ReadyVersion}");
-        client.ApplyAndRestart();
+        client.ApplyAndRestart(arguments);
     }
 
     /// <summary>Call when the app closes: a downloaded release is installed after it has exited.</summary>

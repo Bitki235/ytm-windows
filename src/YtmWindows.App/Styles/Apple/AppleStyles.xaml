@@ -25,6 +25,32 @@
     <!-- Shuffle and repeat show in the colour of the app that they are on -->
     <StaticResource x:Key="ToggleOnIconBrush" ResourceKey="ThumbOnBrush" />
 
+    <!-- Menu of the symbol in the notification area: its entries lie 4 inside like those of all menus, so 18 - 1 - 4 -->
+    <Style x:Key="TrayPaneStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmFill15Brush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource YtmButtonRadius}" />
+    </Style>
+    <Style x:Key="TrayPanelStyle" TargetType="StackPanel">
+        <Setter Property="Padding" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="TrayDividerStyle" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="15,0,15,4" />
+        <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
+    </Style>
+    <Style x:Key="TrayItemStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Margin" Value="4,0" />
+        <Setter Property="Padding" Value="11,0" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FocusVisualMargin" Value="0" />
+    </Style>
+
     <!-- Fills instead of outlines -->
     <SolidColorBrush x:Key="SoftFillBrush" Color="#1CFFFFFF" />
     <Style x:Key="PillOutlineButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">

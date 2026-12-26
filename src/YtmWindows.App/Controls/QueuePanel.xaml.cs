@@ -93,12 +93,22 @@ public sealed partial class QueuePanel : UserControl
         {
             _open = value;
             Visibility = Ui.Visible(value);
-            Lyrics.IsActive = value && _tab == "lyrics";
+            Lyrics.IsActive = value && _tab == "lyrics" && !_rests;
             if (!value) return;
             _shownCurrent = null; // scroll to the current song on opening
             QueueSync();
             ShowTabContent();
         }
+    }
+
+    private bool _rests;
+
+    /// <summary>The window is hidden: loads and moves nothing. Once it is back, the panel catches up as if it had just been opened.</summary>
+    public void Rest(bool rests)
+    {
+        _rests = rests;
+        if (rests) Lyrics.IsActive = false;
+        else if (_open) IsOpen = true;
     }
 
     private void Tab_Checked(object sender, RoutedEventArgs e)
@@ -109,7 +119,7 @@ public sealed partial class QueuePanel : UserControl
         QueueHead.Visibility = Ui.Visible(queue);
         List.Visibility = Ui.Visible(queue);
         EmptyText.Visibility = Ui.Visible(queue && _rows.Count == 0);
-        Lyrics.IsActive = _open && tab == "lyrics";
+        Lyrics.IsActive = _open && tab == "lyrics" && !_rests;
         RelatedView.Visibility = Ui.Visible(tab == "related");
         if (tab == "related") Fade.In(RelatedView);
         else if (queue)
@@ -128,7 +138,7 @@ public sealed partial class QueuePanel : UserControl
     /// <summary>Loads what the visible tab needs for the current song (the queue follows through QueueSync).</summary>
     private void ShowTabContent()
     {
-        if (_open && _tab == "related") _ = ShowRelatedAsync();
+        if (_open && !_rests && _tab == "related") _ = ShowRelatedAsync();
     }
 
     private async Task ShowRelatedAsync()
@@ -180,7 +190,7 @@ public sealed partial class QueuePanel : UserControl
     // Show several changes made in one go (new list, then mix state) only once
     private void QueueSync()
     {
-        if (!_open || _syncQueued) return;
+        if (!_open || _rests || _syncQueued) return;
         _syncQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, Sync);
     }
 

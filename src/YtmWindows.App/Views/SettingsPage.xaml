@@ -209,6 +209,13 @@
                 </Grid>
             </Border>
             <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <ToggleSwitch x:Uid="TraySetting" x:Name="TraySwitch" Toggled="Tray_Toggled" />
+                    <TextBlock x:Uid="TraySettingHint"
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}">
                 <ToggleSwitch x:Uid="MiniPlayerOnTop" x:Name="OnTopSwitch"
                               Toggled="OnTop_Toggled" />
             </Border>

@@ -370,13 +370,25 @@
   <data name="StartMix.ToolTipService.ToolTip" xml:space="preserve"><value>Start a mix of similar songs</value></data>
   <data name="StartView.Text" xml:space="preserve"><value>Start page</value></data>
   <data name="StartViewComboBox.AutomationProperties.Name" xml:space="preserve"><value>Start page</value></data>
-  <data name="Startup.Text" xml:space="preserve"><value>Startup</value></data>
+  <data name="Startup.Text" xml:space="preserve"><value>Startup and window</value></data>
   <data name="StorageAndAccount.Text" xml:space="preserve"><value>Storage and account</value></data>
   <data name="Subscriptions.Content" xml:space="preserve"><value>Subscriptions</value></data>
   <data name="Taskbar.Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Taskbar.Play" xml:space="preserve"><value>Play</value></data>
   <data name="ToggleLibrary.ToolTipService.ToolTip" xml:space="preserve"><value>Save to or remove from your library</value></data>
   <data name="TopResult.Text" xml:space="preserve"><value>Top result</value></data>
+  <data name="TrayHint_Playing" xml:space="preserve"><value>The music plays on</value></data>
+  <data name="TrayHint_Title" xml:space="preserve"><value>YTM is still running</value></data>
+  <data name="TrayHintOk.Content" xml:space="preserve"><value>Got it</value></data>
+  <data name="TrayHintText.Text" xml:space="preserve"><value>The app is now here in the notification area beside the clock, maybe behind the arrow. Click the symbol to open the window. To quit, right-click it.</value></data>
+  <data name="TrayMenu.AutomationProperties.Name" xml:space="preserve"><value>Playback and app</value></data>
+  <data name="TrayMini.Text" xml:space="preserve"><value>Miniplayer</value></data>
+  <data name="TrayOpen.Text" xml:space="preserve"><value>Open</value></data>
+  <data name="TrayQuit.Text" xml:space="preserve"><value>Quit</value></data>
+  <data name="TraySetting.Header" xml:space="preserve"><value>Keep playing in the notification area when closed</value></data>
+  <data name="TraySetting.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="TraySetting.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="TraySettingHint.Text" xml:space="preserve"><value>The app stays as a symbol beside the clock. A click on it opens the window, a right click shows the menu with “Quit”.</value></data>
   <data name="UiLanguage.Text" xml:space="preserve"><value>App language</value></data>
   <data name="UiLanguageComboBox.AutomationProperties.Name" xml:space="preserve"><value>App language</value></data>
   <data name="UiLanguageHint.Text" xml:space="preserve"><value>Language of menus and buttons. Applies right away.</value></data>

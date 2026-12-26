@@ -105,6 +105,7 @@ public sealed partial class SettingsPage : Page
         PreloadBox.SelectedIndex = Array.FindIndex(Preloads, p => p.Value == s.Preload);
         PreloadHint.Text = Preloads[Math.Max(0, PreloadBox.SelectedIndex)].Hint;
         SyncedLyricsSwitch.IsOn = s.SyncedLyrics;
+        TraySwitch.IsOn = s.KeepInTray;
         OnTopSwitch.IsOn = s.MiniPlayerOnTop;
         AutoUpdateSwitch.IsOn = s.AutoUpdate;
         DiscordSwitch.IsOn = s.DiscordPresence;
@@ -148,7 +149,7 @@ public sealed partial class SettingsPage : Page
         var updates = App.Services.GetRequiredService<UpdateService>();
         if (updates.ReadyVersion is not null)
         {
-            updates.ApplyAndRestart();
+            App.MainWindow.RestartForUpdate();
             return;
         }
         UpdateButton.IsEnabled = false;
@@ -265,6 +266,7 @@ public sealed partial class SettingsPage : Page
         SavePhoneName();
     }
 
+    private void Tray_Toggled(object sender, RoutedEventArgs e) => Change(s => s with { KeepInTray = TraySwitch.IsOn });
     private void OnTop_Toggled(object sender, RoutedEventArgs e) => Change(s => s with { MiniPlayerOnTop = OnTopSwitch.IsOn });
 
     private void Cache_Click(object sender, RoutedEventArgs e)

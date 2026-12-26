@@ -74,6 +74,9 @@ public sealed class TaskbarButtons : IDisposable
         }
     }
 
+    /// <summary>The window is hidden and has no place in the taskbar any more. Once it has one again, Windows says so.</summary>
+    public void Rest() => _added = false;
+
     private void Update()
     {
         if (!_added || _taskbar is null) return;

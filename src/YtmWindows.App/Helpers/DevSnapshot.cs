@@ -48,7 +48,11 @@ public static class DevSnapshot
         {
             if (busy || window.Content is not UIElement root) return;
             busy = true;
-            try { await SaveAsync(root, path); }
+            try
+            {
+                if (window.AppWindow.IsVisible) await SaveAsync(root, path);
+                await SaveTrayAsync(path);
+            }
             catch (Exception e) { Core.Log.Error("Snapshot failed", e); }
             finally { busy = false; }
         };
@@ -56,6 +60,16 @@ public static class DevSnapshot
     }
 
     public static void Stop() => _timer?.Stop();
+
+    /// <summary>What <see cref="TrayWindow"/> shows, as a file of its own beside the picture of the window (<c>…-tray.png</c>).</summary>
+    public static Func<FrameworkElement?>? Tray { get; set; }
+
+    private static async Task SaveTrayAsync(string path)
+    {
+        if (Tray?.Invoke() is not { ActualWidth: > 0, Opacity: 1 } content) return;
+        var (pixels, width, height) = await RenderAsync(content);
+        await WriteAsync(pixels, width, height, content.XamlRoot.RasterizationScale, Path.ChangeExtension(path, null) + "-tray.png");
+    }
 
     private static async Task<(byte[] Pixels, int Width, int Height)> RenderAsync(UIElement element)
     {
@@ -90,6 +104,11 @@ public static class DevSnapshot
             var (top, topWidth, topHeight) = await RenderAsync(child);
             Blend(pixels, width, height, top, topWidth, topHeight, (int)Math.Round(place.X * scale), (int)Math.Round(place.Y * scale));
         }
+        await WriteAsync(pixels, width, height, scale, path);
+    }
+
+    private static async Task WriteAsync(byte[] pixels, int width, int height, double scale, string path)
+    {
         using var stream = new InMemoryRandomAccessStream();
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
         var dpi = 96 * scale;
