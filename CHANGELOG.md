@@ -13,15 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the app downloads Deno on the first start, checks it and keeps it up to date. A notice shows the progress, and a song clicked
   meanwhile waits for it, up to half a minute. If the download fails, the notice says why and offers to try again; back online,
   the app does so by itself. A Deno or Node.js of your own is still preferred.
+- The music can play on after the window is closed: *Settings → Startup and window → Keep playing in the notification area when
+  closed*, off by default. A symbol beside the clock names the song. A click opens the window, a right click a menu with the song,
+  the miniplayer and *Quit*. The first time, a hint shows where the app has gone. While the window is hidden, the app needs less
+  than a third of the processor time.
 
 ### Changed
 
+- The app runs only once. Starting it again brings its window to the front, also when it is minimized or only the miniplayer is
+  open. Before, a second copy started and both wrote the same settings.
+- Installing and uninstalling ask a running app to end, so that it can save the volume, instead of just stopping it.
 - ARM64 PCs get the native version of yt-dlp.
 - In *Islands* the small pill in the lyrics shows how long an instrumental part goes on: behind the note, dots grow to bars one after
   the other, as in a voice message. When all of them stand, the next line begins.
 
 ### Fixed
 
+- Opening the app right after closing it no longer comes to nothing while an update is being installed. It opens as soon as the update
+  is done.
 - The first download of yt-dlp no longer breaks off after 30 seconds on slow connections. It only gives up when no data arrives for
   that long.
 

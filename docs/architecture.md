@@ -99,7 +99,40 @@
 - Uninstalling: the same program without the app inside is in the package as `Uninstall.exe`. It copies itself to the temp folder, because its own folder is about to go, asks whether to delete the data (off by default) and runs Velopack's `Update.exe --uninstall --silent`. Velopack enters its Update.exe under "Installed apps" with every installation and every update; `UninstallEntry.Register` puts `Uninstall.exe` there again, called by the installer and by the hook after an update in `Program.Main`. `QuietUninstallString` stays with Velopack and asks nothing.
 - No dialogs of Velopack or Windows: Velopack only ever runs silently. That is also why `Program.Main` turns off `SetAutoApplyOnStartup` and calls `VelopackUpdateClient.ApplyWaiting` itself for an update that was downloaded but not installed. Both programs call `SetErrorMode`, so that a program Windows cannot start gives an exception instead of a system box. SmartScreen and the folder picker belong to Windows and stay.
 - `UpdateService` (Core) checks 30 seconds after start and then every six hours; `VelopackUpdateClient` reads the GitHub releases of the channel the app was installed from (`win-x64` or `win-arm64`). Developer builds and the portable zip do not update.
+- Velopack ends every process from the folder it replaces. Whoever closes the app and opens it again while a waiting update is being installed
+  would get nothing. So a start that has to wait leaves a note first (`StartAfterUpdate`), and the updater always runs the app when it is done, with
+  `--after-exit`: `Program.Main` opens it if there is a note, and otherwise ends it again before there is a window.
 - `YTM_UPDATE_SOURCE=<folder>` makes the updater read packages made by `vpk pack` from a local folder (see CONTRIBUTING.md).
+
+## One instance, and the notification area
+
+- `SingleInstance` (Core) holds a mutex named after the data folder, claimed in `Program.Main` after the hooks of Velopack and before a
+  waiting update, which would pull the files away from the app that is running. So the installed and the portable version, which share
+  their data, exclude each other, and test copies with `YTM_DATA_DIR` or `YTM_DEMO` run beside them.
+- Whoever has the lock answers on a named pipe (`RunningApp`): `show` brings the window to the front (`MainWindow.BringToFront`), `quit`
+  ends the app. The second process may come to the front, as the user has just started it, and hands that right on with
+  `AllowSetForegroundWindow`. The app stops answering as soon as it closes; a start from then on waits for the lock, ten seconds at most,
+  and starts all the same if the old process hangs.
+- The programs for installing and uninstalling contain `RunningApp.cs` and send `quit` before Velopack, which would kill the process. They only
+  ask the app in the folder in question. After that the app does not install an update of its own, it would get in the way.
+- With `KeepInTray` closing the window hides it (`AppWindow.Closing`, cancelled), and `Tray` shows the symbol: always, not only while the window is
+  hidden. Closing no longer ends the app then, so *Quit* needs a place that is always there, and a symbol that the user has pulled out of
+  the overflow of Windows 11 stays there. Before the sign-in closing still ends the app.
+- `MainWindow.Quit` ends the app, `Close` alone does too, but a click on the close button goes through `Closing`. `WM_ENDSESSION` (sign-out,
+  shutdown, installers that use the Restart Manager) cleans up within the message, because the process may be gone right after it, and
+  leaves a waiting update to the next start.
+- `TrayIcon` is Shell_NotifyIcon version 4 on the main window, which exists as long as the app. It adds the symbol again on `TaskbarCreated`, after
+  a restart of the Explorer, and loads it in the size of the taskbar's monitor.
+- `TrayWindow` shows menu and hint. The window has no visible part; it carries a popup, which may have any corners and lets the desktop show
+  through beside them. `TrayPlacement` (Core) finds the place for every edge the taskbar can be at. The looks are `Tray…Style` in `Theme.xaml` and
+  the files of the designs.
+- A hidden window rests: `ShellPage.Rest` stops the player bar, lyrics and queue, `HiddenChanged` the playing bars, and the preloader gets the
+  level `Off`. Let new things that move or load for the eye only do the same. Everything catches up before the window is shown. Songs, media keys,
+  Discord and the phone go on, and so does the silent sign-in: its browser loads in a hidden window, too. If that fails, the window has the sign-in page
+  when it is opened next.
+- `--tray` starts without a window if the setting is on. The restart for an update passes it on when the window was hidden.
+- `YTM_DEMO_TRAY=menu|hint|hide` opens the menu or the hint, or closes the window, three seconds after the start, and turns the setting on. With
+  `YTM_SNAPSHOT` their picture goes to a file of its own that ends in `-tray.png`.
 
 ## Discord presence
 
@@ -440,7 +473,7 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   field.
 - After the main window has closed, the dispatcher queue still runs timers and queued callbacks while XAML is already
   gone. One that then touches a control ends the process with 0xC000027B in `CoreMessagingXP.dll`. The `Closed` handler
-  of `MainWindow` therefore stops every timer; add new ones there.
+  of `MainWindow` therefore stops every timer (`CleanUp`); add new ones there.
 - A call on the UI thread that waits inside COM, like `MediaPlayer.Dispose`, throws mouse clicks and keys away that come in
   meanwhile, with the warning sound of Windows. `PlaybackService.Dispose` therefore closes the player on another thread.
 - A collapsed element in an `Auto` column still gets the grid's `ColumnSpacing`. For optional columns (the chart

@@ -24,6 +24,7 @@ the language and region of Windows, or the ones you choose in the settings.
 - Synced lyrics that follow the song (plain text where there are none), related tracks and a now-playing view
 - Create, edit and reorder playlists; likes, subscriptions, saving albums and playlists
 - Context menus, keyboard shortcuts (F1), and pasting `music.youtube.com` links into the search box
+- Keeps playing in the notification area when you close the window, if you turn it on
 - Mini player, taskbar buttons, media keys, volume normalisation and audio quality settings
 - Reports playback to your YouTube history, so recommendations keep learning
 - Shows the playing song on your Discord profile, if you turn it on
@@ -83,7 +84,7 @@ On the first start you pick a design and a few settings, then you sign in.
 </p>
 
 The installed app keeps itself up to date: it looks for a new release in the background and
-installs it when you restart or close the app. You can turn this off or check by hand under
+installs it when you restart or quit the app. You can turn this off or check by hand under
 **Settings → Updates**.
 
 For scripts, `ytm-windows-win-x64-Setup.exe --silent` installs without a window, and `--installto <folder>` chooses
@@ -91,6 +92,14 @@ the folder. Without the window nobody asks before that folder is replaced, so gi
 
 Prefer no installer? `ytm-windows-win-x64-Portable.zip` runs from any folder, but does not update
 itself.
+
+### Closing the window
+
+Closing the window ends the app. If the music should play on, turn on **Settings → Startup and window → Keep playing in the
+notification area when closed**. A symbol beside the clock then opens the window with a click, and a right click shows a menu
+with the song, the miniplayer and **Quit**.
+
+The app runs only once: starting it again brings the window that is already there to the front.
 
 ### Windows SmartScreen warning
 
