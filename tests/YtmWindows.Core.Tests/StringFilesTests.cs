@@ -8,8 +8,11 @@ public class StringFilesTests
 {
     private const string ToolTip = ".ToolTipService.ToolTip", Name = ".AutomationProperties.Name";
 
-    private static string[] Keys(string language, [CallerFilePath] string here = "") =>
-        [.. XDocument.Load(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "YtmWindows.App", "Strings", language, "Resources.resw"))
+    private static string App([CallerFilePath] string here = "") =>
+        Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "YtmWindows.App");
+
+    private static string[] Keys(string language) =>
+        [.. XDocument.Load(Path.Combine(App(), "Strings", language, "Resources.resw"))
             .Root!.Elements("data").Select(e => e.Attribute("name")!.Value).Order()];
 
     [Fact]
@@ -22,5 +25,23 @@ public class StringFilesTests
         var keys = Keys("en-US");
         // Its name follows the state of the button (TrackListPage.xaml)
         Assert.Equal(["ToggleLibrary"], keys.Where(k => k.EndsWith(ToolTip)).Select(k => k[..^ToolTip.Length]).Where(k => !keys.Contains(k + Name)));
+    }
+
+    /// <summary>
+    /// XAML sets everything behind the dot on the element with that x:Uid. A text for the code that is called like one, e.g.
+    /// "Queue.AutoplayEnd", throws when the page is opened: nobody could sign in with such a build.
+    /// </summary>
+    [Fact]
+    public void Texts_of_an_element_only_name_properties()
+    {
+        string[] properties = ["Text", "Content", "Header", "PlaceholderText", "Title", "Message", "Label", "OnContent", "OffContent"];
+        var elements = new[] { "Views", "Controls", "Styles" }.Select(folder => Path.Combine(App(), folder))
+            .SelectMany(folder => Directory.GetFiles(folder, "*.xaml", SearchOption.AllDirectories))
+            .Append(Path.Combine(App(), "MainWindow.xaml"))
+            .SelectMany(file => XDocument.Load(file).Descendants().Attributes(XName.Get("Uid", "http://schemas.microsoft.com/winfx/2006/xaml")))
+            .Select(uid => uid.Value).ToHashSet();
+        Assert.NotEmpty(elements);
+        Assert.DoesNotContain(Keys("en-US"), k => k.Contains('.') && elements.Contains(k[..k.IndexOf('.')])
+            && !k.EndsWith(ToolTip) && !k.EndsWith(Name) && !properties.Contains(k[(k.IndexOf('.') + 1)..]));
     }
 }
