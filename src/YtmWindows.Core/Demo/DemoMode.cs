@@ -22,6 +22,10 @@ public static class DemoMode
     public static TimeSpan Delay { get; } =
         int.TryParse(Environment.GetEnvironmentVariable("YTM_DEMO_DELAY"), out var ms) && ms > 0 ? TimeSpan.FromMilliseconds(ms) : TimeSpan.Zero;
 
+    /// <summary><c>YTM_DEMO_NET=&lt;file&gt;</c>: what is wrong with the network is in this file and can change at any time, see <see cref="DemoNet"/>.</summary>
+    public static DemoNet? Net { get; } =
+        IsOn && Environment.GetEnvironmentVariable("YTM_DEMO_NET") is { Length: > 0 } net ? new DemoNet(net) : null;
+
     /// <summary>
     /// <c>YTM_DEMO_PAGE=&lt;name&gt;</c> opens this page after the start: <c>settings</c>, <c>search</c>, <c>artist</c>,
     /// <c>album</c>, <c>onboarding</c>, <c>login</c> or an entry of the side bar. For pictures of pages that need a click
@@ -77,13 +81,80 @@ public static class DemoMode
     };
 }
 
+/// <summary>
+/// A network with faults, to try them out without pulling a cable. The file says <c>ok</c> (also if it is missing), <c>off</c>
+/// (every request fails at once), <c>hang</c> (no answer ever), <c>403</c> (the servers for songs refuse, as after a change of the
+/// address) or a number: kilobytes per second. Songs then come over HTTP instead of from the disk.
+/// </summary>
+public sealed class DemoNet(string file)
+{
+    private string State
+    {
+        get
+        {
+            try { return File.Exists(file) ? File.ReadAllText(file).Trim() : "ok"; }
+            catch (IOException) { return "ok"; } // is being written
+        }
+    }
+
+    public bool IsOff => State == "off";
+    public bool RefusesSongs => State == "403";
+
+    /// <summary>Before an answer.</summary>
+    public async Task PassAsync(CancellationToken ct)
+    {
+        if (State == "hang") await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+        if (IsOff) throw new HttpRequestException(HttpRequestError.NameResolutionError, "No such host is known. (music.youtube.com:443)");
+    }
+
+    /// <summary>An answer that comes at the speed of the moment, or stops coming.</summary>
+    public Stream Slow(byte[] bytes) => new SlowStream(this, bytes);
+
+    private sealed class SlowStream(DemoNet net, byte[] bytes) : MemoryStream(bytes)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await net.PassAsync(ct).ConfigureAwait(false);
+            if (!int.TryParse(net.State, out var kilobytes) || kilobytes == 403) return await base.ReadAsync(buffer, ct).ConfigureAwait(false);
+            await Task.Delay(100, ct).ConfigureAwait(false);
+            return await base.ReadAsync(buffer[..Math.Min(buffer.Length, Math.Max(1, kilobytes * 1024 / 10))], ct).ConfigureAwait(false);
+        }
+
+        public override Task CopyToAsync(Stream destination, int bufferSize, CancellationToken ct) => CopyAsync(destination, ct);
+
+        private async Task CopyAsync(Stream destination, CancellationToken ct)
+        {
+            var buffer = new byte[81920];
+            int read;
+            while ((read = await ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                await destination.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+        }
+    }
+}
+
 /// <summary>Serves InnerTube requests and synced lyrics from the demo folder and refuses every other request.</summary>
 public sealed class DemoHandler(string folder) : HttpMessageHandler
 {
+    private async Task<HttpResponseMessage> SongAsync(DemoNet net, Uri uri, CancellationToken ct)
+    {
+        if (net.RefusesSongs) return new HttpResponseMessage(HttpStatusCode.Forbidden);
+        var range = System.Web.HttpUtility.ParseQueryString(uri.Query)["range"]!.Split('-').Select(long.Parse).ToArray();
+        await using var song = File.OpenRead(Path.Combine(folder, DemoStreamResolver.FileName));
+        var bytes = new byte[range[1] - range[0] + 1];
+        song.Position = range[0];
+        await song.ReadExactlyAsync(bytes, ct).ConfigureAwait(false);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(net.Slow(bytes)) };
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var uri = request.RequestUri!;
         const string prefix = "/youtubei/v1/";
+        if (DemoMode.Net is { } net)
+        {
+            await net.PassAsync(ct).ConfigureAwait(false);
+            if (uri.Host == DemoStreamResolver.Host) return await SongAsync(net, uri, ct).ConfigureAwait(false);
+        }
         if (uri.Host == "lrclib.net")
         {
             var synced = Path.Combine(folder, "lrclib.json");
@@ -109,7 +180,11 @@ public sealed class DemoHandler(string folder) : HttpMessageHandler
         var file = FileFor(endpoint, body, uri.Query);
         var path = file is null ? null : Path.Combine(folder, file);
         var json = path is not null && File.Exists(path) ? await File.ReadAllTextAsync(path, ct).ConfigureAwait(false) : "{}";
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = DemoMode.Net is { } speed ? new StreamContent(speed.Slow(Encoding.UTF8.GetBytes(json)))
+                : new StringContent(json, Encoding.UTF8, "application/json"),
+        };
     }
 
     /// <summary>Which demo file answers a request; null gives an empty response.</summary>
@@ -151,18 +226,40 @@ public sealed class DemoSessionStore : ISessionStore
 /// <summary>Plays a silent WAV file for every song.</summary>
 public sealed class DemoStreamResolver(string folder) : IStreamResolver
 {
+    internal const string FileName = "silence.wav";
+    internal const string Host = "demo.googlevideo.com";
     private static readonly TimeSpan Length = TimeSpan.FromMinutes(4);
 
     public Task<StreamInfo> ResolveAsync(string videoId, CancellationToken ct = default)
     {
+        if (DemoMode.Net is { } net) return ResolveAsync(videoId, net, ct);
         if (DemoMode.Problem is { } problem && !(problem is StreamProblem.NoJsRuntime or StreamProblem.OldJsRuntime && DemoMode.JsRuntime.IsReady))
             return Task.FromException<StreamInfo>(new StreamResolveException("Demo error", problem,
                 $"Song: {videoId}\nfull, signed in: [youtube] {videoId}: Requested format is not available.\n"
                 + $"anonymous, not signed in: [youtube] {videoId}: Private video.\nJavaScript runtime: {DemoMode.JsRuntime}"));
-        var path = Path.Combine(folder, "silence.wav");
-        if (!File.Exists(path)) WriteSilence(path, Length);
-        return Task.FromResult(new StreamInfo(videoId, new Uri(path), "wav", "pcm", Length,
+        return Task.FromResult(new StreamInfo(videoId, new Uri(EnsureFile()), "wav", "pcm", Length,
             DateTimeOffset.UtcNow.AddYears(1), new Dictionary<string, string>()));
+    }
+
+    private string EnsureFile()
+    {
+        var path = Path.Combine(folder, FileName);
+        if (!File.Exists(path)) WriteSilence(path, Length);
+        return path;
+    }
+
+    /// <summary>Takes about as long as yt-dlp and fails with its words.</summary>
+    private async Task<StreamInfo> ResolveAsync(string videoId, DemoNet net, CancellationToken ct)
+    {
+        await Task.Delay(net.IsOff ? 2000 : 500, ct).ConfigureAwait(false);
+        if (net.IsOff)
+            throw new StreamResolveException($"[youtube] {videoId}: Unable to download API page: HTTPSConnection(host='www.youtube.com', port=443): "
+                + "Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)");
+        await net.PassAsync(ct).ConfigureAwait(false);
+        var size = new FileInfo(EnsureFile()).Length;
+        // Changes with every run, as the real address does
+        var url = new Uri($"https://{Host}/videoplayback?itag=1&lmt=1&clen={size}&n={Environment.TickCount64}");
+        return new StreamInfo(videoId, url, "wav", "pcm", Length, DateTimeOffset.UtcNow.AddHours(6), new Dictionary<string, string>(), size);
     }
 
     /// <summary>8 kHz, 8-bit mono: four minutes are under 2 MB.</summary>

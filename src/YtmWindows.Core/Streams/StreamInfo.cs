@@ -23,6 +23,7 @@ public sealed record StreamInfo(
     {
         "webm" => "audio/webm",
         "mp3" => "audio/mpeg",
+        "wav" => "audio/wav", // demo mode
         _ => "audio/mp4",
     };
 
