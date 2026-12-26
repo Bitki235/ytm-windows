@@ -31,7 +31,7 @@ public static class DevSnapshot
     /// <summary>Shows and activates a window; for pictures it stays out of sight.</summary>
     public static void Show(Window window)
     {
-        if (FilePath is null)
+        if (FilePath is null || IsOnOwnDesktop)
         {
             window.Activate();
             return;
@@ -51,17 +51,34 @@ public static class DevSnapshot
         window.AppWindow.MoveInZOrderAtBottom();
     }
 
+    /// <summary>
+    /// <c>tools/UiCheck</c> runs the app on a desktop that is not on the screen. Nobody is disturbed there, so the window may have the
+    /// focus, which the keyboard needs.
+    /// </summary>
+    private static bool IsOnOwnDesktop
+    {
+        get
+        {
+            var name = new char[64];
+            return GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, name, name.Length * sizeof(char), out var size)
+                && new string(name, 0, Math.Max(0, size / sizeof(char) - 1)) != "Default";
+        }
+    }
+
     private static nint _hook;
     private static readonly HookProc RefuseFocus = (code, wParam, lParam) =>
         code is HCBT_ACTIVATE or HCBT_SETFOCUS ? 1 : CallNextHookEx(0, code, wParam, lParam);
 
     private delegate nint HookProc(int code, nint wParam, nint lParam);
 
-    private const int DWMWA_CLOAK = 13, WH_CBT = 5, HCBT_ACTIVATE = 5, HCBT_SETFOCUS = 9;
+    private const int DWMWA_CLOAK = 13, WH_CBT = 5, HCBT_ACTIVATE = 5, HCBT_SETFOCUS = 9, UOI_NAME = 2;
 
     [DllImport("user32.dll")] private static extern nint SetWindowsHookEx(int kind, HookProc proc, nint module, uint thread);
     [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hook, int code, nint wParam, nint lParam);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern nint GetThreadDesktop(uint thread);
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", CharSet = CharSet.Unicode)]
+    private static extern bool GetUserObjectInformation(nint handle, int what, [Out] char[] value, int size, out int needed);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
@@ -71,7 +88,7 @@ public static class DevSnapshot
         if (FilePath is not { } path || path == "-") return;
 
         var timer = _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(2);
+        timer.Interval = TimeSpan.FromSeconds(IsOnOwnDesktop ? 0.3 : 2);
         var busy = false;
         timer.Tick += async (_, _) =>
         {
