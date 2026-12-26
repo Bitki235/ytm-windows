@@ -31,10 +31,8 @@ public sealed partial class ShellPage : Page
     private readonly UpdateService _updates = App.Services.GetRequiredService<UpdateService>();
     private readonly SettingsStore _settings = App.Services.GetRequiredService<SettingsStore>();
     private readonly PhoneRemoteService _phone = App.Services.GetRequiredService<PhoneRemoteService>();
-    private readonly YtDlpManager _ytDlp = App.Services.GetRequiredService<YtDlpManager>();
+    private readonly RuntimeSetup _runtime = App.Services.GetRequiredService<RuntimeSetup>();
     private readonly DispatcherQueueTimer _errorTimer;
-    private bool _checkingRuntime;
-    private bool _runtimeMissing;
     /// <summary>Below this window width the side bar is the narrow strip unless the menu button opened it.</summary>
     private readonly double _narrowWidth = Designs.Get<double>("YtmNarrowWidth");
     private bool _narrowOpened;
@@ -404,67 +402,71 @@ public sealed partial class ShellPage : Page
         if (_updates.ReadyVersion is { } ready) ShowUpdate(ready);
         UpdateTitleBar();
         App.MainWindow.Activated += OnWindowActivated;
-        _ = CheckRuntimeAsync();
+        _runtime.Changed += OnRuntimeChanged;
+        ShowRuntime();
     }
 
     // ---------- Deno / Node.js ----------
 
-    /// <summary>
-    /// Says so when yt-dlp has no JavaScript runtime. Otherwise only some songs fail, with errors that point
-    /// elsewhere ("Private video").
-    /// </summary>
-    /// <param name="asked">The user pressed "Check again" and expects an answer either way.</param>
-    private async Task CheckRuntimeAsync(bool asked = false)
+    private RuntimeState _shownRuntime = new(RuntimeStep.None);
+    /// <summary>The error bar says that a song does not play without a runtime.</summary>
+    private bool _errorNeedsRuntime;
+
+    private void OnRuntimeChanged() => DispatcherQueue.TryEnqueue(() => { if (Current == this) ShowRuntime(); });
+
+    /// <summary>What <see cref="RuntimeSetup"/> is doing, also for a page that comes in the middle of it.</summary>
+    private void ShowRuntime()
     {
-        if (_checkingRuntime) return;
-        _checkingRuntime = true;
-        try
+        var (state, before) = (_runtime.State, _shownRuntime);
+        if (state == before) return;
+        _shownRuntime = state;
+        RuntimeProgressBar.IsOpen &= state.Step == RuntimeStep.Downloading;
+        RuntimeBar.IsOpen &= state.Step == RuntimeStep.Failed;
+        switch (state.Step)
         {
-            var status = await Task.Run(_ytDlp.CheckJsRuntime);
-            if (Current != this) return;
-            if (status.IsReady)
-            {
-                if (!_runtimeMissing) return;
-                _runtimeMissing = false;
-                RuntimeBar.IsOpen = false;
-                ErrorBar.IsOpen = false;
-                _playback.RuntimeInstalled();
-                ShowInfo(Loc.Get("Runtime_Found", status.Runtime!.ToString()));
-            }
-            else if (!_runtimeMissing)
-            {
-                _runtimeMissing = true;
-                ShowRuntimeBar(status);
-            }
-            else if (asked) ShowError(Loc.Get("Runtime_StillMissing"));
+            case RuntimeStep.Downloading:
+                ShowRuntimeProgress(state.Progress);
+                // Only once: the user may have closed it
+                if (before.Step != RuntimeStep.Downloading) ShowNotice(RuntimeProgressBar, fromBelow: false);
+                break;
+            case RuntimeStep.Failed:
+                ShowRuntimeFailure(state.Error!);
+                break;
+            default:
+                if (_errorNeedsRuntime) ErrorBar.IsOpen = false;
+                break;
         }
-        catch (Exception ex) { Log.Error("Could not look for a JavaScript runtime", ex); }
-        finally { _checkingRuntime = false; }
     }
 
-    private void ShowRuntimeBar(JsRuntimeStatus status)
+    private void ShowRuntimeProgress(DownloadProgress? progress)
+    {
+        if (progress is { Total: > 0 and var total, Received: var received })
+        {
+            RuntimeProgress.IsIndeterminate = false;
+            RuntimeProgress.Value = (double)received / total;
+            RuntimeProgressBar.Message = Loc.Get("Runtime_DownloadingOf", received / 1_000_000, total / 1_000_000);
+            return;
+        }
+        RuntimeProgress.IsIndeterminate = true;
+        RuntimeProgressBar.Message = Loc.Get("Runtime_Downloading");
+    }
+
+    private void ShowRuntimeFailure(Exception error)
     {
         const string command = "winget install DenoLand.Deno";
-        var outdated = status.State == JsRuntimeState.Outdated;
-        RuntimeBar.Title = outdated ? Loc.Get("Runtime_OutdatedTitle", status.Runtime!.ToString()) : Loc.Get("Runtime_MissingTitle");
-        RuntimeBar.Message = Loc.Get("Runtime_Message");
+        var full = error is StreamResolveException { Problem: StreamProblem.NoSpace };
+        RuntimeBar.Message = Loc.Get(full ? "Runtime_NoSpace" : "Runtime_Failed");
         RuntimeDetails.Show(Loc.Get("Runtime_Details", command, JsRuntime.MinimumVersion("deno").ToString(2),
-            JsRuntime.MinimumVersion("node").Major), Loc.Get("Notice_CopyCommand"), command);
+            JsRuntime.MinimumVersion("node").Major, error.Message), Loc.Get("Notice_CopyCommand"), command);
         ShowNotice(RuntimeBar, fromBelow: false);
     }
 
-    private void Runtime_CheckAgain(object? sender, EventArgs e) => _ = CheckRuntimeAsync(asked: true);
-
-    /// <summary>Back from the installer: look again without being asked.</summary>
     private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
     {
-        if (e.WindowActivationState != WindowActivationState.Deactivated && _runtimeMissing) _ = CheckRuntimeAsync();
+        if (e.WindowActivationState != WindowActivationState.Deactivated) _ = _runtime.ReturnAsync();
     }
 
-    private void GetNode_Click(object sender, RoutedEventArgs e) => OpenNodeDownload();
-
-    private static void OpenNodeDownload() =>
-        _ = Windows.System.Launcher.LaunchUriAsync(new Uri("https://nodejs.org/en/download"));
+    private void RuntimeRetry_Click(object sender, RoutedEventArgs e) => _ = _runtime.RetryAsync();
 
     private void OnUpdateReady(object? sender, string version) => DispatcherQueue.TryEnqueue(() => ShowUpdate(version));
 
@@ -498,6 +500,7 @@ public sealed partial class ShellPage : Page
         _queueMove.Stop();
         _barMove.Stop();
         App.MainWindow.Activated -= OnWindowActivated;
+        _runtime.Changed -= OnRuntimeChanged;
         _playback.Error -= OnPlaybackError;
         _playback.PropertyChanged -= OnPlaybackChanged;
         _likes.Failed -= OnLikeFailed;
@@ -511,6 +514,7 @@ public sealed partial class ShellPage : Page
     /// <summary>The main window closes: no timer may touch the page once XAML is gone.</summary>
     public void StopTimers()
     {
+        _runtime.Changed -= OnRuntimeChanged;
         _errorTimer.Stop();
         _phoneGlow.Stop();
         _sideMove.Stop();
@@ -1068,6 +1072,7 @@ public sealed partial class ShellPage : Page
             };
             ErrorBar.ActionButton = button;
         }
+        _errorNeedsRuntime = stay;
         ShowNotice(ErrorBar, fromBelow: true);
         _errorTimer.Stop();
         if (stay) return;
@@ -1091,7 +1096,7 @@ public sealed partial class ShellPage : Page
     {
         RuntimeDetails.FoldIn();
         ShowBar(error.Message, InfoBarSeverity.Error,
-            error.NeedsJsRuntime ? Loc.Get("GetNode.Content") : null, error.NeedsJsRuntime ? OpenNodeDownload : null,
+            error.NeedsJsRuntime ? Loc.Get("RuntimeRetry.Content") : null, error.NeedsJsRuntime ? () => _ = _runtime.RetryAsync() : null,
             error.Title, error.Details is { } details ? $"{details}\nApp: {App.Version}" : null, stay: error.NeedsJsRuntime);
     }
 

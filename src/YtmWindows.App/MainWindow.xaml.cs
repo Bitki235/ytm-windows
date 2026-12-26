@@ -115,6 +115,7 @@ public sealed partial class MainWindow : Window
             ShowLogin();
             return;
         }
+        _ = App.Services.GetRequiredService<RuntimeSetup>().StartAsync(); // may be done by the time the user has signed in
         var session = _session.Load();
         if (session is { HasAuthCookies: true })
         {
@@ -167,7 +168,7 @@ public sealed partial class MainWindow : Window
 
     public void ShowShell(Account? account)
     {
-        if (!DemoMode.IsOn) _ = Task.Run(WarmUpAsync);
+        WarmUp();
         Splash.Visibility = Visibility.Collapsed;
         RootFrame.Navigate(typeof(ShellPage), account, new DrillInNavigationTransitionInfo());
         RootFrame.BackStack.Clear();
@@ -183,10 +184,14 @@ public sealed partial class MainWindow : Window
         Caption.ApplyDesign();
     }
 
-    private static async Task WarmUpAsync()
+    /// <summary>Lets yt-dlp get ready for the first song, also again with a runtime that has just arrived.</summary>
+    public static void WarmUp()
     {
-        try { await App.Services.GetRequiredService<YtDlpResolver>().WarmUpAsync(); }
-        catch (Exception ex) { Log.Error("Could not start yt-dlp ahead of time", ex); }
+        if (!DemoMode.IsOn) _ = Task.Run(async () =>
+        {
+            try { await App.Services.GetRequiredService<YtDlpResolver>().WarmUpAsync(); }
+            catch (Exception ex) { Log.Error("Could not start yt-dlp ahead of time", ex); }
+        });
     }
 
     /// <summary>Areas within the title bar that should receive clicks (buttons, sliders).</summary>

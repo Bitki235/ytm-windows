@@ -397,24 +397,29 @@
   <data name="Menu.Sort" xml:space="preserve"><value>Sortieren</value></data>
   <data name="PlayingFrom.Text" xml:space="preserve"><value>Wiedergabe von</value></data>
   <data name="NoticeDetailsExpander.Header" xml:space="preserve"><value>Details</value></data>
-  <data name="NoticeCheckAgain.Content" xml:space="preserve"><value>Erneut prüfen</value></data>
   <data name="Notice_CopyDetails" xml:space="preserve"><value>Details kopieren</value></data>
   <data name="Notice_CopyCommand" xml:space="preserve"><value>Befehl kopieren</value></data>
   <data name="Notice_Copied" xml:space="preserve"><value>Kopiert</value></data>
-  <data name="GetNode.Content" xml:space="preserve"><value>Node.js herunterladen</value></data>
-  <data name="Runtime_MissingTitle" xml:space="preserve"><value>Deno oder Node.js fehlt</value></data>
-  <data name="Runtime_OutdatedTitle" xml:space="preserve"><value>{0} ist zu alt</value></data>
-  <data name="Runtime_Message" xml:space="preserve"><value>Ohne eine aktuelle Version von Deno oder Node.js kann die App deine Anmeldung beim Abspielen nicht nutzen. Eigene Uploads spielen dann nicht, Premium-Qualität gibt es nicht, und Titel starten langsamer. Eins von beiden reicht, beide sind kostenlos.</value></data>
-  <data name="Runtime_Details" xml:space="preserve"><value>YouTube schützt seine Audio-Adressen mit JavaScript-Rätseln. Die App holt diese Adressen mit yt-dlp, und das braucht zum Lösen Deno (ab {1}) oder Node.js (ab {2}).
+  <data name="RuntimeRetry.Content" xml:space="preserve"><value>Erneut versuchen</value></data>
+  <data name="RuntimeProgress.Title" xml:space="preserve"><value>Wiedergabe wird eingerichtet</value></data>
+  <data name="RuntimeProgressValue.AutomationProperties.Name" xml:space="preserve"><value>Download von Deno</value></data>
+  <data name="Runtime_Downloading" xml:space="preserve"><value>Die App lädt einmalig Deno herunter. Titel von YouTube brauchen es, um mit deiner Anmeldung zu spielen.
+Verbindung wird aufgebaut …</value></data>
+  <data name="Runtime_DownloadingOf" xml:space="preserve"><value>Die App lädt einmalig Deno herunter. Titel von YouTube brauchen es, um mit deiner Anmeldung zu spielen.
+{0} von {1} MB</value></data>
+  <data name="RuntimeFailed.Title" xml:space="preserve"><value>Deno konnte nicht geladen werden</value></data>
+  <data name="Runtime_Failed" xml:space="preserve"><value>Ohne Deno kann die App deine Anmeldung beim Abspielen nicht nutzen: Eigene Uploads spielen nicht, Premium-Qualität gibt es nicht, und Titel starten langsamer. Bist du online, und lassen Firewall und Virenscanner den Download zu?</value></data>
+  <data name="Runtime_NoSpace" xml:space="preserve"><value>Auf der Festplatte ist zu wenig Platz, nötig sind etwa 150 MB. Ohne Deno spielen eigene Uploads nicht, und Premium-Qualität gibt es nicht.</value></data>
+  <data name="Runtime_Details" xml:space="preserve"><value>YouTube schützt seine Audio-Adressen mit JavaScript-Rätseln. Die App holt diese Adressen mit yt-dlp, und das braucht zum Lösen Deno (ab {1}) oder Node.js (ab {2}). Hat der PC keins von beiden, lädt die App Deno von github.com/denoland/deno.
 
-Am einfachsten: Node.js herunterladen und installieren. Oder das hier im Windows-Terminal eingeben:
+Du kannst es auch selbst installieren, mit diesem Befehl im Windows-Terminal:
 {0}
 
-Komm danach in dieses Fenster zurück. Die App prüft von selbst noch einmal, ein Neustart ist nicht nötig.</value></data>
-  <data name="Runtime_Found" xml:space="preserve"><value>{0} gefunden. Titel werden jetzt mit deiner Anmeldung abgespielt.</value></data>
-  <data name="Runtime_StillMissing" xml:space="preserve"><value>Noch keine aktuelle Version von Deno oder Node.js gefunden. Ist die Installation schon fertig?</value></data>
-  <data name="Problem_NoJsRuntime" xml:space="preserve"><value>Auf diesem PC fehlt Deno oder Node.js. Ohne eins davon spielen Titel nicht, die deine Anmeldung brauchen, zum Beispiel eigene Uploads.</value></data>
-  <data name="Problem_OldJsRuntime" xml:space="preserve"><value>Deno oder Node.js ist auf diesem PC zu alt. Ohne eine aktuelle Version spielen Titel nicht, die deine Anmeldung brauchen, zum Beispiel eigene Uploads.</value></data>
+Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
+
+{3}</value></data>
+  <data name="Problem_NoJsRuntime" xml:space="preserve"><value>Der App fehlt noch Deno. Ohne es spielen Titel nicht, die deine Anmeldung brauchen, zum Beispiel eigene Uploads.</value></data>
+  <data name="Problem_OldJsRuntime" xml:space="preserve"><value>Deno oder Node.js ist auf diesem PC zu alt, und die App konnte kein neueres Deno laden. Ohne spielen Titel nicht, die deine Anmeldung brauchen, zum Beispiel eigene Uploads.</value></data>
   <data name="Problem_RateLimited" xml:space="preserve"><value>YouTube blockiert gerade Anfragen, weil es zu viele waren. Versuch es in einer Stunde noch einmal.</value></data>
   <data name="Problem_Private" xml:space="preserve"><value>Dieser Titel ist privat, und YouTube hat ihn für dein Konto nicht freigegeben. Ist es dein eigener Upload, kann es an einem Konto ohne Premium liegen.</value></data>
   <data name="Problem_Unavailable" xml:space="preserve"><value>YouTube bietet diesen Titel nicht an, vielleicht nur in deinem Land nicht.</value></data>

@@ -72,8 +72,8 @@ internal static class Texts
         "Die App und ihre Verknüpfungen werden entfernt. Ist sie offen, wird sie geschlossen.");
     public static string DeleteData => Pick("Delete my data as well", "Auch meine Daten löschen");
     public static string DeleteDataHint(string folder) => Pick(
-        $"Sign-in, settings and the downloaded yt-dlp:\n{folder}",
-        $"Anmeldung, Einstellungen und das heruntergeladene yt-dlp:\n{folder}");
+        $"Sign-in, settings, yt-dlp and Deno:\n{folder}",
+        $"Anmeldung, Einstellungen, yt-dlp und Deno:\n{folder}");
     public static string Uninstall => Pick("Uninstall", "Deinstallieren");
     public static string Cancel => Pick("Cancel", "Abbrechen");
     public static string Uninstalling => Pick("Uninstalling", "Wird deinstalliert");

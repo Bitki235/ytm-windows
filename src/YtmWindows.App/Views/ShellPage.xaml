@@ -280,12 +280,16 @@
                     <Button x:Uid="UpdateRestart" Click="UpdateRestart_Click" Style="{StaticResource PillPrimaryButtonStyle}" />
                 </InfoBar.ActionButton>
             </InfoBar>
-            <!-- Deno and Node.js are missing or too old; stays until one is there or the user closes it -->
-            <InfoBar x:Name="RuntimeBar" Severity="Warning" IsClosable="True">
+            <!-- Neither Deno nor Node.js on this PC: the app downloads Deno -->
+            <InfoBar x:Name="RuntimeProgressBar" x:Uid="RuntimeProgress" Severity="Informational" IsClosable="True">
+                <ProgressBar x:Name="RuntimeProgress" x:Uid="RuntimeProgressValue" Margin="0,4,0,20" Maximum="1" IsIndeterminate="True" />
+            </InfoBar>
+            <!-- That did not work; stays until there is a runtime or the user closes it -->
+            <InfoBar x:Name="RuntimeBar" x:Uid="RuntimeFailed" Severity="Warning" IsClosable="True">
                 <InfoBar.ActionButton>
-                    <Button x:Uid="GetNode" Click="GetNode_Click" Style="{StaticResource PillPrimaryButtonStyle}" />
+                    <Button x:Uid="RuntimeRetry" Click="RuntimeRetry_Click" Style="{StaticResource PillPrimaryButtonStyle}" />
                 </InfoBar.ActionButton>
-                <c:NoticeDetails x:Name="RuntimeDetails" Opened="RuntimeDetails_Opened" CheckAgain="Runtime_CheckAgain" />
+                <c:NoticeDetails x:Name="RuntimeDetails" Opened="RuntimeDetails_Opened" />
             </InfoBar>
         </StackPanel>
         <InfoBar x:Name="ErrorBar" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="4" Severity="Error" IsClosable="True"

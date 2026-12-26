@@ -397,24 +397,29 @@
   <data name="Menu.Sort" xml:space="preserve"><value>Sort</value></data>
   <data name="PlayingFrom.Text" xml:space="preserve"><value>Playing from</value></data>
   <data name="NoticeDetailsExpander.Header" xml:space="preserve"><value>Details</value></data>
-  <data name="NoticeCheckAgain.Content" xml:space="preserve"><value>Check again</value></data>
   <data name="Notice_CopyDetails" xml:space="preserve"><value>Copy details</value></data>
   <data name="Notice_CopyCommand" xml:space="preserve"><value>Copy command</value></data>
   <data name="Notice_Copied" xml:space="preserve"><value>Copied</value></data>
-  <data name="GetNode.Content" xml:space="preserve"><value>Get Node.js</value></data>
-  <data name="Runtime_MissingTitle" xml:space="preserve"><value>Deno or Node.js is missing</value></data>
-  <data name="Runtime_OutdatedTitle" xml:space="preserve"><value>{0} is too old</value></data>
-  <data name="Runtime_Message" xml:space="preserve"><value>Without a current version of Deno or Node.js, the app cannot use your sign-in to play songs. Your own uploads will not play, you get no Premium quality, and songs start more slowly. One of the two is enough, both are free.</value></data>
-  <data name="Runtime_Details" xml:space="preserve"><value>YouTube protects its audio addresses with JavaScript puzzles. The app gets these addresses with yt-dlp, which needs Deno ({1} or later) or Node.js ({2} or later) to solve them.
+  <data name="RuntimeRetry.Content" xml:space="preserve"><value>Try again</value></data>
+  <data name="RuntimeProgress.Title" xml:space="preserve"><value>Setting up playback</value></data>
+  <data name="RuntimeProgressValue.AutomationProperties.Name" xml:space="preserve"><value>Download of Deno</value></data>
+  <data name="Runtime_Downloading" xml:space="preserve"><value>The app downloads Deno once. YouTube songs need it to play with your sign-in.
+Connecting …</value></data>
+  <data name="Runtime_DownloadingOf" xml:space="preserve"><value>The app downloads Deno once. YouTube songs need it to play with your sign-in.
+{0} of {1} MB</value></data>
+  <data name="RuntimeFailed.Title" xml:space="preserve"><value>Deno could not be downloaded</value></data>
+  <data name="Runtime_Failed" xml:space="preserve"><value>Without it, the app cannot use your sign-in to play songs: your own uploads do not play, you get no Premium quality, and songs start more slowly. Are you online, and does a firewall or virus scanner allow the download?</value></data>
+  <data name="Runtime_NoSpace" xml:space="preserve"><value>There is not enough free disk space, about 150 MB are needed. Without Deno, your own uploads do not play, and you get no Premium quality.</value></data>
+  <data name="Runtime_Details" xml:space="preserve"><value>YouTube protects its audio addresses with JavaScript puzzles. The app gets these addresses with yt-dlp, which needs Deno ({1} or later) or Node.js ({2} or later) to solve them. If the PC has neither, the app downloads Deno from github.com/denoland/deno.
 
-Easiest: download Node.js and run the installer. Or enter this in the Windows Terminal:
+You can also install it yourself with this command in the Windows Terminal:
 {0}
 
-Then come back to this window. The app checks again by itself, a restart is not needed.</value></data>
-  <data name="Runtime_Found" xml:space="preserve"><value>{0} found. Songs now play with your sign-in.</value></data>
-  <data name="Runtime_StillMissing" xml:space="preserve"><value>Still no current version of Deno or Node.js found. Has the installation finished?</value></data>
-  <data name="Problem_NoJsRuntime" xml:space="preserve"><value>Deno or Node.js is missing on this PC. Without one of them, songs that need your sign-in do not play, such as your own uploads.</value></data>
-  <data name="Problem_OldJsRuntime" xml:space="preserve"><value>Deno or Node.js on this PC is too old. Without a current version, songs that need your sign-in do not play, such as your own uploads.</value></data>
+Then come back to this window. A restart is not needed.
+
+{3}</value></data>
+  <data name="Problem_NoJsRuntime" xml:space="preserve"><value>The app still has no Deno. Without it, songs that need your sign-in do not play, such as your own uploads.</value></data>
+  <data name="Problem_OldJsRuntime" xml:space="preserve"><value>Deno or Node.js on this PC is too old, and the app could not get a newer Deno. Without it, songs that need your sign-in do not play, such as your own uploads.</value></data>
   <data name="Problem_RateLimited" xml:space="preserve"><value>YouTube is blocking requests for the moment because there were too many. Try again in an hour.</value></data>
   <data name="Problem_Private" xml:space="preserve"><value>This song is private, and YouTube did not release it for your account. If it is your own upload, the reason may be an account without Premium.</value></data>
   <data name="Problem_Unavailable" xml:space="preserve"><value>YouTube does not offer this song, perhaps only in your country.</value></data>

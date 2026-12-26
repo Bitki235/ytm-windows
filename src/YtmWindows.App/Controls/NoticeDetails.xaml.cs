@@ -19,9 +19,6 @@ public sealed partial class NoticeDetails : UserControl
     /// <summary>The user is reading; the notice should not disappear now.</summary>
     public event EventHandler? Opened;
 
-    /// <summary>Set for notices that go away once something is installed; adds a button to look again.</summary>
-    public event EventHandler? CheckAgain;
-
     /// <summary>Shows new text, folded in again.</summary>
     /// <param name="copyLabel">What the copy button says, e.g. "Copy command".</param>
     /// <param name="copy">What it copies; the whole text if null.</param>
@@ -31,7 +28,6 @@ public sealed partial class NoticeDetails : UserControl
         Body.Text = text;
         CopyButton.Content = copyLabel;
         _copy = copy ?? text;
-        CheckButton.Visibility = Ui.Visible(CheckAgain is not null);
     }
 
     public void FoldIn() => Box.IsExpanded = false;
@@ -43,6 +39,4 @@ public sealed partial class NoticeDetails : UserControl
         Clipboard.SetContent(data);
         CopyButton.Content = Loc.Get("Notice_Copied");
     }
-
-    private void Check_Click(object sender, RoutedEventArgs e) => CheckAgain?.Invoke(this, EventArgs.Empty);
 }

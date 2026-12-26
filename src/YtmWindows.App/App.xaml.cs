@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using YtmWindows.App.Helpers;
 using YtmWindows.App.Services;
 using YtmWindows.App.ViewModels;
+using YtmWindows.App.Views;
 using YtmWindows.Core;
 using YtmWindows.Core.Auth;
 using YtmWindows.Core.Demo;
@@ -68,6 +69,11 @@ public partial class App : Application
         Loc.Apply(settings.UiLanguage);
         Designs.Load(settings.Design);
         MainWindow = new MainWindow();
+        Services.GetRequiredService<RuntimeSetup>().Provided += () => MainWindow.DispatcherQueue.TryEnqueue(() =>
+        {
+            Services.GetRequiredService<PlaybackService>().RuntimeInstalled();
+            if (ShellPage.Current is not null) MainWindow.WarmUp(); // otherwise the shell does it, once the session is known
+        });
         DevSnapshot.Show(MainWindow);
         if (Program.Restarted) Foreground.Take(MainWindow);
         _ = MainWindow.StartAsync();
@@ -115,6 +121,7 @@ public partial class App : Application
         s.AddSingleton<TrackPages>();
 
         s.AddSingleton(sp => new YtDlpManager(sp.GetRequiredService<HttpClient>(), Path.Combine(DataDirectory, "bin")));
+        s.AddSingleton(sp => new RuntimeSetup(sp.GetRequiredService<YtDlpManager>()));
         s.AddSingleton(sp => new YtDlpResolver(sp.GetRequiredService<YtDlpManager>(),
             sp.GetRequiredService<SessionService>(), Path.Combine(DataDirectory, "tmp"),
             () => sp.GetRequiredService<SettingsStore>().Current.Quality.YtDlpFormat()));
