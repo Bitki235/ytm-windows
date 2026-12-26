@@ -98,6 +98,8 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
         finally { _gate.Release(); }
     }
 
+    private readonly Lock _pluginGate = new();
+
     /// <summary>Puts the plugin that comes with this version of the app where yt-dlp finds it.</summary>
     public void InstallPlugin()
     {
@@ -105,9 +107,13 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
         using var reader = new StreamReader(resource);
         var code = reader.ReadToEnd();
         var path = Path.Combine(PluginDirectory, "ytm-windows", "yt_dlp_plugins", "extractor", "ytm_windows.py");
-        if (File.Exists(path) && File.ReadAllText(path) == code) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, code);
+        // Two processes may start at the same moment: for a song and ahead of time for the next one
+        lock (_pluginGate)
+        {
+            if (File.Exists(path) && File.ReadAllText(path) == code) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, code);
+        }
     }
 
     /// <summary>Runs "yt-dlp -U" at most once a day, and looks for a newer Deno if the app uses its own.</summary>
