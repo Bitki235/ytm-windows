@@ -20,6 +20,7 @@ Not included, downloaded at runtime from its official releases:
 | Component | License |
 |---|---|
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | The Unlicense |
+| [Deno](https://github.com/denoland/deno), only if the PC has no current Deno or Node.js | MIT |
 
 By using the Windows App SDK components you agree to the Microsoft Software License Terms in
 `LICENSE-WindowsAppSDK.txt`.

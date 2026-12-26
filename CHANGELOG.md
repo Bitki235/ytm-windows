@@ -7,10 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Nothing has to be installed by hand any more: if the PC has neither a current Deno nor Node.js, which yt-dlp needs for YouTube,
+  the app downloads Deno on the first start, checks it and keeps it up to date. A notice shows the progress, and a song clicked
+  meanwhile waits for it, up to half a minute. If the download fails, the notice says why and offers to try again; back online,
+  the app does so by itself. A Deno or Node.js of your own is still preferred.
+
 ### Changed
 
+- ARM64 PCs get the native version of yt-dlp.
 - In *Islands* the small pill in the lyrics shows how long an instrumental part goes on: behind the note, dots grow to bars one after
   the other, as in a voice message. When all of them stand, the next line begins.
+
+### Fixed
+
+- The first download of yt-dlp no longer breaks off after 30 seconds on slow connections. It only gives up when no data arrives for
+  that long.
 
 ## [0.8.0] - 2026-12-26
 

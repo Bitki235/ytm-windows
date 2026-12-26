@@ -15,7 +15,7 @@ The app handles the cookies of a Google account, so these matter most:
 
 - Leaking or logging cookies, tokens or `session.bin`
 - Weaknesses in how the session is stored (Windows DPAPI) or renewed
-- Weaknesses in how yt-dlp is downloaded and verified
+- Weaknesses in how yt-dlp and Deno are downloaded and verified
 - Anything that lets a web page or a stream URL run code or read local files
 
 ## What is not in scope

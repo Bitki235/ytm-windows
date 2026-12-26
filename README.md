@@ -101,17 +101,22 @@ zip the warning appears when you first start `YtmWindows.exe`. Signed builds are
 [roadmap](#roadmap).
 
 To uninstall, use **Settings → Apps → Installed apps** in Windows. A check box lets you delete your data in
-`%LOCALAPPDATA%\YtmWindows` (sign-in, settings, yt-dlp) as well; by default it is kept.
+`%LOCALAPPDATA%\YtmWindows` (sign-in, settings, yt-dlp, Deno) as well; by default it is kept.
 
 ## Requirements
 
 - Windows 10 version 2004 (build 19041) or later, x64 or ARM64
 - [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on current Windows) for signing in
-- [Deno](https://deno.com/) 2.3 or later, or [Node.js](https://nodejs.org/) 22 or later, which yt-dlp needs for YouTube. The app tells you if both are missing
 - A Google account
+- About 150 MB of free disk space for the tools below
 
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) is not part of this repository. The app downloads it
 from the official GitHub releases on first use, verifies its SHA-256 checksum and updates it daily.
+
+yt-dlp needs a JavaScript runtime for YouTube. If you have [Deno](https://deno.com/) 2.3 or later or
+[Node.js](https://nodejs.org/) 22 or later, the app uses that. Otherwise it downloads Deno (over 40 MB)
+from its official GitHub releases on the first start, verifies the checksum as well and looks for a newer version
+once a month. You do not have to install anything yourself.
 
 ## Build and run
 
@@ -140,7 +145,7 @@ Everything stays on your computer in `%LOCALAPPDATA%\YtmWindows`:
 |---|---|
 | `session.bin` | Session cookies, encrypted with Windows DPAPI |
 | `WebView2\` | Browser profile used for signing in |
-| `bin\` | yt-dlp and the app's small plugin for it |
+| `bin\` | yt-dlp, the app's small plugin for it and, if the PC has no JavaScript runtime, Deno |
 | `settings.json` | Your settings |
 | `screen.bin` | The ID under which phones find the app, encrypted with Windows DPAPI (only with phone control on) |
 | `streams.json` | Cached stream URLs (no cookies) |

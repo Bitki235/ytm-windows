@@ -98,7 +98,7 @@ UI strings live in `src/YtmWindows.App/Strings/<language>/Resources.resw`; Engli
 
 ## Dependencies
 
-Add a package only when it is needed, and open an issue first. The license must be compatible with MIT (MIT, Apache-2.0, BSD). Do not commit binaries or copies of yt-dlp.
+Add a package only when it is needed, and open an issue first. The license must be compatible with MIT (MIT, Apache-2.0, BSD). Do not commit binaries or copies of yt-dlp or Deno.
 
 ## Releases
 
