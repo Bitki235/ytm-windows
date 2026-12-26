@@ -264,7 +264,7 @@ With `YTM_SNAPSHOT=<file.png>` as well, the app saves its window to that file ev
 dialogs (`DevSnapshot`). Nobody at the computer sees anything of it: the windows are cloaked, missing on the taskbar and in Alt+Tab, and
 do not take the focus. The pictures are complete all the same, also while the display is off. `YTM_SNAPSHOT=-` only keeps the
 windows out of sight: saving a picture holds up the UI thread, which would show in films of animations. `YTM_DEMO_STILL=1` behaves as if the
-animation effects of Windows were off.
+animation effects of Windows were off. `YTM_DEMO_WINDOWS=10` takes the symbols and fonts of Windows 10.
 
 ## Look
 
@@ -433,7 +433,10 @@ Building blocks:
   button, in Islands a pane above the options. For that pane the bar reaches 68 px over the page, because WinUI may cut off
   what sticks out of an element after a change of scale. Closed it is only transparent, which keeps the slider reachable
   with Tab and for screen readers, and lets clicks through to the page.
-- `Ui.LikeGlyph` / `Ui.DislikeGlyph` pick the filled thumbs, which only Segoe Fluent Icons (Windows 11) has.
+- Symbols are characters of Segoe Fluent Icons. Windows 10 does not have that font and shows them from Segoe MDL2 Assets, which has the
+  same characters except for a few. Of those the app uses, `E733`, `F3BF` and `F3C0` are missing there (`Ui.HasFluentIcons`, `Ui.NoGlyph`,
+  `ThumbIcon`). Look a new one up in [Microsoft's list](https://learn.microsoft.com/windows/apps/design/iconography/segoe-ui-symbol-font), and look at it with
+  `YTM_DEMO_WINDOWS=10`.
 - Menus of rows and tiles open through `ContextMenus` (`ShowAtButton`, `Handle`). While one is open, `IsMenuOpen` of the
   view model (`HoverViewModel`) keeps the buttons of the row visible, and `h:MenuButton.IsOpen` fills the three dots with
   `MenuOpenBrush` of the design.

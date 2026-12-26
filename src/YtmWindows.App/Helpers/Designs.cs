@@ -1,6 +1,9 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using YtmWindows.App.Styles;
 using YtmWindows.Core;
+using YtmWindows.Core.Demo;
 using YtmWindows.Core.Settings;
 
 namespace YtmWindows.App.Helpers;
@@ -30,6 +33,17 @@ public static class Designs
         var values = Add(new ResourceDictionary { Source = new Uri($"ms-appx:///Styles/Designs/{design}.xaml") });
         var theme = Add(new ResourceDictionary { Source = new Uri("ms-appx:///Styles/Theme.xaml") });
         _loaded = [values, theme];
+        if (DemoMode.IsWindows10)
+        {
+            var symbols = new FontFamily("Segoe MDL2 Assets");
+            _loaded = [.. _loaded, Add(new ResourceDictionary
+            {
+                ["SymbolThemeFontFamily"] = symbols,
+                [typeof(FontIcon)] = new Style(typeof(FontIcon)) { Setters = { new Setter(FontIcon.FontFamilyProperty, symbols) } },
+                ["YtmTextFont"] = OldFont("YtmTextFont"),
+                ["YtmHeadingFont"] = OldFont("YtmHeadingFont"),
+            })];
+        }
         // Styles and templates of one design only; they replace those with the same key
         ResourceDictionary? own = design switch
         {
@@ -55,6 +69,9 @@ public static class Designs
             return dictionary;
         }
     }
+
+    /// <summary>Segoe UI Variable only comes with Windows 11; the next one in the list takes over.</summary>
+    private static FontFamily OldFont(string key) => new(Get<FontFamily>(key).Source.Split(',')[^1]);
 
     /// <summary>Colours the app after a cover, if the design wants that. Without one it shows the colours of the design.</summary>
     public static async Task FollowCoverAsync(string? url)

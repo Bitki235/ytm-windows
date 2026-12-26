@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *Sign out* also makes the sign-in browser forget your Google account, at once or, if the app is closed right after it, on the next start.
   Before, the next *Sign in* could get in without a password. A silent renewal that is just under way no longer signs in again either.
 - After signing in, YouTube Music no longer stays open unseen in the sign-in browser, which took memory until the app was closed.
+- On Windows 10 a liked or disliked song has a filled thumb again in *YouTube*, and *Not interested* a symbol instead of an empty box.
+- If WebView2 is missing, which can happen on a new Windows 10, the sign-in page says so and links to Microsoft's download.
+  After installing it, signing in works without starting the app again.
 - Opening the app right after closing it no longer comes to nothing while an update is being installed. It opens as soon as the update
   is done.
 - The first download of yt-dlp no longer breaks off after 30 seconds on slow connections. It only gives up when no data arrives for

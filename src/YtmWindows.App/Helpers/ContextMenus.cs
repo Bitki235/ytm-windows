@@ -228,7 +228,7 @@ public static class ContextMenus
             items.Add(Item(Loc.Get(entry.IsPinned ? "Menu.Unpin" : "Menu.Pin"),
                 entry.IsPinned ? "\uE77A" : "\uE718", () => Run(() => TogglePinAsync(entry, feedback))));
         if (feedback.NotInterestedToken is { } token)
-            items.Add(Item(Loc.Get("Menu.NotInterested"), "\uE733", () => Run(() => NotInterestedAsync(entry, feedback, token))));
+            items.Add(Item(Loc.Get("Menu.NotInterested"), Ui.NoGlyph, () => Run(() => NotInterestedAsync(entry, feedback, token))));
         Group(menu, items);
         return menu;
     }

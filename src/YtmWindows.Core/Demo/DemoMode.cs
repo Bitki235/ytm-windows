@@ -36,6 +36,12 @@ public static class DemoMode
     /// <summary><c>YTM_DEMO_STILL=1</c> behaves as if the animation effects of Windows were off, without changing them for everybody.</summary>
     public static bool IsStill { get; } = IsOn && Environment.GetEnvironmentVariable("YTM_DEMO_STILL") == "1";
 
+    /// <summary>
+    /// <c>YTM_DEMO_WINDOWS=10</c> takes the symbols and fonts that Windows 10 has. The rest, such as the corners of the windows,
+    /// stays as on this computer.
+    /// </summary>
+    public static bool IsWindows10 { get; } = IsOn && Environment.GetEnvironmentVariable("YTM_DEMO_WINDOWS") == "10";
+
     /// <summary><c>YTM_DEMO_PHONE=&lt;name&gt;</c> shows a phone with this name as connected while the setting is on.</summary>
     public static string? Phone { get; } = IsOn && Environment.GetEnvironmentVariable("YTM_DEMO_PHONE") is { Length: > 0 } phone ? phone : null;
 

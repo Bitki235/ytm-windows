@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using YtmWindows.Core;
+using YtmWindows.Core.Demo;
 using YtmWindows.Core.InnerTube;
 using YtmWindows.Core.Models;
 using YtmWindows.Core.Playback;
@@ -163,14 +164,20 @@ public static class Ui
     /// <summary>For the note symbol that should not flash between two songs with a cover.</summary>
     public static Visibility VisibleWithoutCover(IReadOnlyList<Thumbnail>? thumbnails) => Visible(thumbnails is not { Count: > 0 });
 
-    // The filled thumbs only exist in Segoe Fluent Icons (Windows 11); Windows 10 keeps the outline in white
-    private static readonly bool HasFilledThumbs = Environment.OSVersion.Version.Build >= 22000;
+    /// <summary>
+    /// Windows 11 has Segoe Fluent Icons. Windows 10 shows the same characters from Segoe MDL2 Assets, which lacks some, for
+    /// example the filled thumbs (<see cref="Controls.ThumbIcon"/>).
+    /// </summary>
+    public static readonly bool HasFluentIcons = Environment.OSVersion.Version.Build >= 22000 && !DemoMode.IsWindows10;
 
     /// <summary>Thumbs up: filled when liked, outline otherwise.</summary>
-    public static string LikeGlyph(bool active) => active && HasFilledThumbs ? "\uF3BF" : "\uE8E1";
+    public static string LikeGlyph(bool active) => active ? "\uF3BF" : "\uE8E1";
 
     /// <summary>Thumbs down: filled when disliked, outline otherwise.</summary>
-    public static string DislikeGlyph(bool active) => active && HasFilledThumbs ? "\uF3C0" : "\uE8E0";
+    public static string DislikeGlyph(bool active) => active ? "\uF3C0" : "\uE8E0";
+
+    /// <summary>A circle with a line through it.</summary>
+    public static string NoGlyph => HasFluentIcons ? "\uE733" : "\uECE4";
 
     public static Brush RepeatIcon(RepeatMode mode) => ToggleIcon(mode != RepeatMode.Off);
     public static Brush RepeatFill(RepeatMode mode) => ToggleFill(mode != RepeatMode.Off);
