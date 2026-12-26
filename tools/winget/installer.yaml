@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+
+PackageIdentifier: {id}
+PackageVersion: {version}
+Platform:
+- Windows.Desktop
+MinimumOSVersion: 10.0.19041.0
+InstallerType: exe
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+InstallerSwitches:
+  Silent: --silent
+  SilentWithProgress: --silent
+  InstallLocation: --installto "<INSTALLPATH>"
+  Log: --log "<LOGPATH>"
+# The same as ExitCode in src/YtmWindows.Setup/SilentInstall.cs
+ExpectedReturnCodes:
+- InstallerReturnCode: 5
+  ReturnResponse: custom
+  ReturnResponseUrl: https://github.com/thiomains/ytm-windows#install
+- InstallerReturnCode: 87
+  ReturnResponse: invalidParameter
+- InstallerReturnCode: 112
+  ReturnResponse: diskFull
+- InstallerReturnCode: 145
+  ReturnResponse: custom
+  ReturnResponseUrl: https://github.com/thiomains/ytm-windows#install
+UpgradeBehavior: install
+# The app updates itself, and an installer that runs while music plays would end it: only on request, not with "upgrade --all"
+RequireExplicitUpgrade: true
+ProductCode: ytm-windows
+ReleaseDate: {date}
+Dependencies:
+  PackageDependencies:
+  - PackageIdentifier: Microsoft.EdgeWebView2Runtime
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/thiomains/ytm-windows/releases/download/v{version}/ytm-windows-win-x64-Setup.exe
+  InstallerSha256: {x64}
+- Architecture: arm64
+  InstallerUrl: https://github.com/thiomains/ytm-windows/releases/download/v{version}/ytm-windows-win-arm64-Setup.exe
+  InstallerSha256: {arm64}
+ManifestType: installer
+ManifestVersion: 1.12.0

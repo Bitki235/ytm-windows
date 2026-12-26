@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: {id}
+PackageVersion: {version}
+PackageLocale: en-US
+Publisher: thiomains
+PublisherUrl: https://github.com/thiomains
+PublisherSupportUrl: https://github.com/thiomains/ytm-windows/issues
+PrivacyUrl: https://github.com/thiomains/ytm-windows/blob/main/PRIVACY.md
+PackageName: YTM for Windows
+PackageUrl: https://github.com/thiomains/ytm-windows
+License: MIT
+LicenseUrl: https://github.com/thiomains/ytm-windows/blob/main/LICENSE
+ShortDescription: An unofficial, native Windows client for YouTube Music
+Description: |-
+  An unofficial client for YouTube Music, built with WinUI 3 and .NET, with synced lyrics, a mini player, media keys, volume normalisation and three designs to choose from.
+  It needs a Google account and downloads yt-dlp and, if the PC has no JavaScript runtime, Deno on the first start.
+  This project is not affiliated with, endorsed by, or sponsored by Google or YouTube.
+Tags:
+- lyrics
+- music
+- music-player
+- winui3
+- youtube-music
+ReleaseNotesUrl: https://github.com/thiomains/ytm-windows/releases/tag/v{version}
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0

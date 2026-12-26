@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.12.0.schema.json
+
+PackageIdentifier: {id}
+PackageVersion: {version}
+PackageLocale: de-DE
+ShortDescription: Eine inoffizielle, native Windows-App für YouTube Music
+Description: |-
+  Eine inoffizielle App für YouTube Music, gebaut mit WinUI 3 und .NET, mit mitlaufenden Songtexten, Miniplayer, Medientasten, Lautstärkeangleichung und drei Designs zur Auswahl.
+  Sie braucht ein Google-Konto und lädt beim ersten Start yt-dlp und, falls auf dem PC keine JavaScript-Laufzeit ist, Deno herunter.
+  Das Projekt gehört nicht zu Google oder YouTube und wird von ihnen weder unterstützt noch gesponsert.
+Tags:
+- musik
+- musikplayer
+- songtexte
+- youtube-music
+ManifestType: locale
+ManifestVersion: 1.12.0

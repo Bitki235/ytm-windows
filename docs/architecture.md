@@ -168,6 +168,16 @@ order in `tools/pack.ps1` has to stop twice:
 - Try it with a test certificate of SignPath and a package of another name first (see *Releases* in
   [CONTRIBUTING.md](../CONTRIBUTING.md#releases)): install, update from an unsigned version, uninstall.
 
+### winget
+
+`tools/winget.ps1` fills in the templates in `tools/winget` for a published release. What winget needs from the installer:
+
+- It finds the app through the entry `ytm-windows` under "Installed apps". Velopack writes the version there with every installation and
+  every update, also when the app has updated itself, so winget never offers an older version. `RequireExplicitUpgrade` keeps
+  `winget upgrade --all` away from it: the installer ends the app, and the app updates itself anyway.
+- `winget uninstall` runs `QuietUninstallString`, which is Velopack without a window. It keeps the data folder. The folder of the app
+  disappears a few seconds after the command has ended.
+
 ## One instance, and the notification area
 
 - `SingleInstance` (Core) holds a mutex named after the data folder, claimed in `Program.Main` after the hooks of Velopack and before a

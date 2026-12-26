@@ -120,6 +120,20 @@ The release workflow checks that the tag matches the version, runs the tests, bu
 
 For the update path, pack an older and a newer version into one folder (`-Output`) and start the installed app with `YTM_UPDATE_SOURCE` set to that folder.
 
+### winget
+
+The manifest is made from a release that is already published. Version 0.9.0 is the first whose installer returns the exit codes in it.
+
+1. `./tools/winget.ps1 -Version x.y.z` writes the files to `artifacts/winget` and runs `winget validate`.
+2. Try it in the [Windows Sandbox](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/) or a virtual machine,
+   not on your own PC. In a terminal with administrator rights, `winget settings --enable LocalManifestFiles` allows manifests from a folder.
+   Then `winget install --manifest <folder>`, start the app, `winget list ytm-windows` and `winget uninstall --manifest <folder>`.
+3. Fork [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), copy the folder `manifests/t/thiomains/YTMforWindows/x.y.z` into it and
+   open a pull request with only these files, titled `New package: thiomains.YTMforWindows version x.y.z` (`New version: …` from the second time on).
+   The first time, a bot asks you to accept Microsoft's contributor agreement.
+
+Every release needs a new pull request there. An older version in winget does no harm, as the app updates itself.
+
 ## Pull request checklist
 
 - [ ] The build and tests pass (`dotnet build`, `dotnet test`).

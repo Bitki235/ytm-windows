@@ -29,15 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ARM64 PCs get the native version of yt-dlp.
 - In *Islands* the small pill in the lyrics shows how long an instrumental part goes on: behind the note, dots grow to bars one after
   the other, as in a voice message. When all of them stand, the next line begins.
-
 - The installer with `--silent`, for scripts and package managers, returns an exit code that says what went wrong (see the README) and
   writes the reason to the log.
+
 ### Fixed
 
-- A lost connection no longer ends the music. The song waits and goes on at the same place, also when the network has changed meanwhile.
 - `--silent --installto <folder>` no longer deletes other files that are in that folder; it refuses to install there. Without
   `--installto`, an update goes to the folder the app is in instead of installing a second copy, and a desktop shortcut you have
   deleted stays deleted.
+- A lost connection no longer ends the music. The song waits and goes on at the same place, also when the network has changed meanwhile.
   Before, the app skipped up to three songs and stopped. A notice says that the connection is missing.
 - When the connection is back, the open page, the side bar and the account load by themselves. The button *Try again* no longer stays on top
   of the page that has loaded.
