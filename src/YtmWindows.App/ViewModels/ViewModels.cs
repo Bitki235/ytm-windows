@@ -349,12 +349,16 @@ public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService s
 
     private CancellationTokenSource? _playlistsCts;
 
+    /// <summary>All of them are there; false after an error and until the answer has come.</summary>
+    public bool HasPlaylists { get; private set; }
+
     /// <summary>Loads the playlists of the side bar (again), e.g. after a playlist was saved.</summary>
     public async Task LoadPlaylistsAsync()
     {
         _playlistsCts?.Cancel();
         var cts = _playlistsCts = new CancellationTokenSource();
         Playlists.Clear();
+        HasPlaylists = false;
         try
         {
             await foreach (var page in api.GetAllLibraryAsync(LibrarySection.Playlists, ct: cts.Token))
@@ -363,6 +367,7 @@ public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService s
                 foreach (var p in page.Items)
                     if (p.BrowseId != YouTubeMusicApi.LikedMusicBrowseId) Playlists.Add(p);
             }
+            HasPlaylists = !cts.IsCancellationRequested;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Ui.ErrorText(ex); }
@@ -385,7 +390,9 @@ public sealed partial class LibraryViewModel(YouTubeMusicApi api) : ObservableOb
 
     [ObservableProperty] public partial string Title { get; set; } = "";
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
 
     /// <summary>Sort orders of the section (3C.3); the chosen one is the one YouTube has stored with the account.</summary>
@@ -444,7 +451,9 @@ public sealed partial class HomeViewModel(YouTubeMusicApi api) : ObservableObjec
     public ObservableCollection<Shelf> Shelves { get; } = [];
 
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
     [ObservableProperty] public partial bool IsLoadingMore { get; set; }
 
@@ -576,7 +585,9 @@ public sealed partial class TrackListViewModel(YouTubeMusicApi api, PlaybackServ
     [ObservableProperty] public partial ImageSource? AuthorCover { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReorder))] public partial bool IsLoading { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReorder))] public partial bool IsLoadingMore { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
 
     public bool CanPlay => Tracks.Any(t => t.Track.IsAvailable);
@@ -856,7 +867,9 @@ public sealed partial class SearchViewModel(YouTubeMusicApi api) : ObservableObj
     // x:Bind does not call functions with a null argument (the card would stay): visibility through HasTop
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTop))] public partial TopResultViewModel? Top { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial string? EmptyText { get; set; }
     [ObservableProperty] public partial bool IsLoadingMore { get; set; }
 
@@ -912,7 +925,7 @@ public sealed partial class SearchViewModel(YouTubeMusicApi api) : ObservableObj
         _seenTokens.Clear();
         _retryMoreAfter = default;
         Error = null;
-        EmptyText = null;
+        EmptyText = ""; // not null, x:Bind would keep the old text on the page
         IsLoading = true;
         IsLoadingMore = false;
         try

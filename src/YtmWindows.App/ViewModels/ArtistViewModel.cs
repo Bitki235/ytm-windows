@@ -57,7 +57,9 @@ public sealed partial class ArtistViewModel(YouTubeMusicApi api, PlaybackService
     }.Where(s => !string.IsNullOrEmpty(s)));
     [ObservableProperty] public partial bool HasHeader { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
 
     public bool HasContent => Details is not null;

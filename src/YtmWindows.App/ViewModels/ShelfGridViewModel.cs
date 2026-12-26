@@ -22,7 +22,9 @@ public sealed partial class ShelfGridViewModel(YouTubeMusicApi api) : Observable
     [ObservableProperty] public partial string Subtitle { get; set; } = "";
     [ObservableProperty] public partial bool HasSubtitle { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
 
     /// <summary>Countries of the charts (3D.3); empty on all other pages.</summary>

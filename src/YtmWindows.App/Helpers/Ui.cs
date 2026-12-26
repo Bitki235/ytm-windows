@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -181,9 +182,12 @@ public static class Ui
         return new BitmapImage(uri) { DecodePixelWidth = decodeSize, DecodePixelType = DecodePixelType.Logical };
     }
 
-    /// <summary>Understandable error message; an expired sign-in leads back to the login.</summary>
+    /// <summary>
+    /// Understandable error message; an expired sign-in leads back to the login, and a lost connection is watched from now on.
+    /// </summary>
     public static string ErrorText(Exception ex)
     {
+        if (App.Services.GetRequiredService<ConnectionMonitor>().Report(ex)) return Loc.Get("Error.NoConnection");
         switch (ex)
         {
             case AuthExpiredException:

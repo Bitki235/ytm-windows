@@ -8,8 +8,11 @@ using YtmWindows.App.ViewModels;
 namespace YtmWindows.App.Views;
 
 /// <summary>Tile grid behind a "More" button (2F.4). Going back to the same page does not load again.</summary>
-public sealed partial class ShelfGridPage : Page
+public sealed partial class ShelfGridPage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     public ShelfGridViewModel VM { get; } = App.Services.GetRequiredService<ShelfGridViewModel>();
 
     public ShelfGridPage()

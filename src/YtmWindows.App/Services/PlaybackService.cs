@@ -46,6 +46,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     private readonly HttpClient _http;
     private readonly SettingsStore _settings;
     private readonly LikeService _likes;
+    private readonly ConnectionMonitor _connection;
     // Loudness per song (dB), so that it is there at the start; failures are not remembered
     private readonly Dictionary<string, Task<double?>> _loudness = [];
     private double _gain = 1;
@@ -61,8 +62,10 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     private double _startAt; // where the song that is being opened begins
 
     public PlaybackService(StreamUrlCache streams, StreamHeads heads, YtDlpManager ytDlp, HttpClient http, LikeService likes,
-        YouTubeMusicApi api, SettingsStore settings)
+        YouTubeMusicApi api, SettingsStore settings, ConnectionMonitor connection)
     {
+        _connection = connection;
+        connection.Returned += OnConnectionReturned;
         _settings = settings;
         _streams = streams;
         _heads = heads;
@@ -92,6 +95,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             Post(() =>
             {
                 IsPlaying = state == MediaPlaybackState.Playing;
+                if (state is MediaPlaybackState.Playing or MediaPlaybackState.Paused) _isPaused = state == MediaPlaybackState.Paused;
                 IsBuffering = state is MediaPlaybackState.Opening or MediaPlaybackState.Buffering;
             });
         };
@@ -119,9 +123,11 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         _timer.Interval = TimeSpan.FromMilliseconds(250);
         _timer.Tick += (_, _) =>
         {
-            if (Current is null) return;
+            if (Current is null || (_interrupted is not null && _player.Source is null)) return;
             var position = _player.PlaybackSession.Position.TotalSeconds;
             PositionSeconds = position;
+            if (_retriedCurrent && IsPlaying && position > _retriedAt + 30) _retriedCurrent = false; // it helped
+            TellIfWaiting(position);
             if (IsPlaying) _ = Task.Run(SyncMixer);
             if (_settings.Current.ReportPlayback && _listen.Tick(position, IsPlaying) is { } videoId)
                 _ = ReportPlaybackAsync(videoId, position);
@@ -382,7 +388,8 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     }
 
     /// <summary>Name of the album or playlist the queue was started from ("Playing from …"); null when unknown.</summary>
-    [ObservableProperty] public partial string? SourceTitle { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSource))] public partial string? SourceTitle { get; private set; }
+    public bool HasSource => !string.IsNullOrEmpty(SourceTitle);
 
     /// <summary>Plays a list. startIndex &lt; 0 with shuffle: random start.</summary>
     /// <param name="startAt">Seconds into the first song, for one that was playing on a phone.</param>
@@ -493,7 +500,11 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     public void TogglePlayPause()
     {
         if (Current is null) return;
-        if (_player.Source is null) { _ = LoadCurrentAsync(autoplay: true); return; }
+        if (_player.Source is null)
+        {
+            _ = LoadCurrentAsync(autoplay: true, _interrupted is { } i && i.VideoId == Current.VideoId ? i.Position : 0);
+            return;
+        }
         if (_player.PlaybackSession.PlaybackState == MediaPlaybackState.Playing) _player.Pause();
         else _player.Play();
     }
@@ -581,8 +592,58 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         catch (Exception ex) { Log.Error($"Could not get details of {track.VideoId}", ex); }
     }
 
-    private async Task LoadCurrentAsync(bool autoplay)
+    // ---------- Without a connection ----------
+
+    /// <summary>Music that begins by itself long after the user has given up on it would be a fright.</summary>
+    private static readonly TimeSpan MaxInterruption = TimeSpan.FromMinutes(10);
+    /// <summary>With YouTube within reach again, the servers for songs get this long.</summary>
+    private static readonly TimeSpan MaxWaitOnceBack = TimeSpan.FromSeconds(10);
+
+    /// <summary>The song that could not go on, and where it was.</summary>
+    private (string VideoId, double Position, DateTime At, bool GoesOn)? _interrupted;
+    private bool _toldWaiting;
+    private (double Position, long Since) _standsStill;
+
+    /// <summary>What was loaded ahead is used up and the rest cannot be reached. The player goes on calling that "playing".</summary>
+    private void TellIfWaiting(double position)
     {
+        if (position != _standsStill.Position) _standsStill = (position, Environment.TickCount64);
+        if (_currentStream is not { IsWaiting: true }) { _toldWaiting = false; return; }
+        if (_toldWaiting || !(IsPlaying || IsBusy) || Environment.TickCount64 - _standsStill.Since < 1500) return;
+        _toldWaiting = true;
+        Error?.Invoke(this, new PlaybackError("", Loc.Get("Problem_Waiting"), null, StreamProblem.NoConnection));
+    }
+
+    /// <summary>Stays with the song: without a connection no other would play either.</summary>
+    private void Interrupt(Track track, double position, bool goesOn)
+    {
+        _connection.Lost();
+        _interrupted = (track.VideoId, position, DateTime.UtcNow, goesOn);
+        _player.Source = null;
+        PositionSeconds = position;
+        Error?.Invoke(this, new PlaybackError(Loc.Get("Error.CannotPlay", track.Title), Loc.Get("Problem_NoConnection"), null, StreamProblem.NoConnection));
+    }
+
+    private void OnConnectionReturned() => Post(async () =>
+    {
+        PrefetchNext();
+        _ = FillAsync();
+        if (_interrupted is { GoesOn: true } i && Current?.VideoId == i.VideoId && _player.Source is null && !IsResolving
+            && DateTime.UtcNow - i.At < MaxInterruption)
+        {
+            _ = LoadCurrentAsync(autoplay: true, i.Position);
+            return;
+        }
+        // A song that waits goes on by itself, unless only its server cannot be reached
+        if (_currentStream is not { IsWaiting: true } stream) return;
+        await Task.Delay(MaxWaitOnceBack);
+        if (stream.IsWaiting) stream.WaitsForConnection = false;
+    });
+
+    /// <param name="startAt">Seconds into the song, to go on where it broke off.</param>
+    private async Task LoadCurrentAsync(bool autoplay, double startAt = 0)
+    {
+        _interrupted = null;
         _loadCts?.Cancel();
         var cts = _loadCts = new CancellationTokenSource();
         if (_queue.Current is not { } track) return;
@@ -592,8 +653,8 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         Log.Info($"Track {track.VideoId} \"{track.Title}\" ({_queue.Index + 1}/{_queue.Entries.Count}, autoplay left: {_queue.AutoplayCount})");
         _listen.Begin(track.VideoId, track.Duration?.TotalSeconds);
         // _gain stays until the new song starts: the old one is still heard for a moment and would jump to the full volume
-        PositionSeconds = 0;
-        _startAt = 0;
+        PositionSeconds = startAt;
+        _startAt = startAt;
         DurationSeconds = track.Duration?.TotalSeconds ?? 0;
         IsResolving = true;
         _waitingForUrl = false;
@@ -609,7 +670,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             {
                 // The beginning is on disk: play it now, the rest follows as soon as the URL is there
                 var url = SourceFor(head, resolving);
-                var early = new RangedHttpStream(_http, url, head.ContentLength, head.Bytes);
+                var early = new RangedHttpStream(_http, url, head.ContentLength, head.Bytes) { WaitsForConnection = true };
                 _waitingForUrl = true;
                 if (!await StartAsync(early, () => CreateSource(early, head.Extension), head.LoudnessDb)) return;
                 await url;
@@ -629,7 +690,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             // googlevideo rejects the range headers that the MediaPlayer sends with CreateFromUri.
             // That is why a stream of our own reads the data in blocks through the "range" parameter.
             var stream = info.ContentLength is { } length
-                ? new RangedHttpStream(_http, info.Url, length, info.PlayerHeaders, head?.Bytes) : null;
+                ? new RangedHttpStream(_http, info.Url, length, info.PlayerHeaders, head?.Bytes) { WaitsForConnection = true } : null;
             if (!await StartAsync(stream, () => stream is null ? MediaSource.CreateFromUri(info.Url) : CreateSource(stream, info.Extension),
                 info.LoudnessDb)) return;
             PrefetchNext();
@@ -645,7 +706,18 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         catch (Exception ex)
         {
             if (cts.IsCancellationRequested) return;
+            var noConnection = ConnectionMonitor.IsConnectionError(ex)
+                || (ex is StreamResolveException { Problem: StreamProblem.TimedOut } && !await _connection.IsOnlineAsync());
+            if (cts.IsCancellationRequested) return;
             IsResolving = false;
+            if (noConnection)
+            {
+                Log.Info($"No connection for {track.VideoId}: {ex.Message}");
+                var position = Math.Max(startAt, _waitingForUrl ? LivePosition : 0);
+                _waitingForUrl = false;
+                Interrupt(track, position, goesOn: autoplay);
+                return;
+            }
             if (_waitingForUrl)
             {
                 // The rest will not come: do not let the saved beginning play on and then hang
@@ -667,6 +739,8 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             ApplyVolume();
             var oldStream = _currentStream;
             _currentStream = stream;
+            if (stream is not null) stream.ConnectionLost += _connection.Lost;
+            _isSourceOld = false;
             var item = new MediaPlaybackItem(create());
             ApplyDisplayProperties(item, track);
             _player.Source = item;
@@ -710,9 +784,15 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         Next(automatic: true);
     }
 
+    /// <summary>The player reports an error more than once; those that come before the song has a new source belong to the old one.</summary>
+    private bool _isSourceOld;
+    private bool _isPaused;
+    private double _retriedAt;
+
     private void OnFailed(string message, Exception? code)
     {
-        if (Current is not { } track) return;
+        if (Current is not { } track || _isSourceOld) return;
+        _isSourceOld = true;
         Log.Error($"Playback error {track.VideoId}: {message} {code?.HResult:X8}");
         if (!_retriedCurrent)
         {
@@ -720,7 +800,9 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             _retriedCurrent = true;
             _streams.Invalidate(track.VideoId);
             _heads.Remove(track.VideoId); // or the saved beginning is the reason
-            _ = LoadCurrentAsync(autoplay: true);
+            _retriedAt = PositionSeconds;
+            // Also when the PC wakes up: a song that was paused stays silent
+            _ = LoadCurrentAsync(autoplay: IsResolving || !_isPaused, PositionSeconds);
             return;
         }
         IsResolving = false;
@@ -787,6 +869,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         _saveVolumeTimer?.Stop();
         _loadCts?.Cancel();
         _settings.Changed -= OnSettingsChanged;
+        _connection.Returned -= OnConnectionReturned;
         SyncMixer(); // a change since the last tick, or while the song was paused
         _settings.Update(x => x with { Volume = VolumeCurve.Amplitude(Volume) * 100, MixerVolume = _mixer.Volume });
         _player.Pause();

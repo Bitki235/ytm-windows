@@ -11,8 +11,11 @@ using YtmWindows.Core;
 
 namespace YtmWindows.App.Views;
 
-public sealed partial class TrackListPage : Page, IReflows
+public sealed partial class TrackListPage : Page, IReflows, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     private TrackListArgs? _args;
     public TrackListViewModel VM { get; } = App.Services.GetRequiredService<TrackListViewModel>();
 

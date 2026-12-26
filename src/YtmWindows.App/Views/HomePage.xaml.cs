@@ -12,8 +12,11 @@ namespace YtmWindows.App.Views;
 /// Start page (FEmusic_home): chips, shelves through <see cref="Controls.ShelfView"/>, loading more on scrolling.
 /// The page stays cached in the frame (going back does not load again); "Refresh" loads again.
 /// </summary>
-public sealed partial class HomePage : Page
+public sealed partial class HomePage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     public HomeViewModel VM { get; } = App.Services.GetRequiredService<HomeViewModel>();
 
     /// <summary>The pointer must stay on an entry this long before the colour wash follows, so crossing the page changes nothing.</summary>

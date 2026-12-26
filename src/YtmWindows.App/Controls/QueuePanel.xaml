@@ -67,7 +67,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Visibility="{x:Bind h:Ui.VisibleIf(Playback.SourceTitle), Mode=OneWay}">
+            <StackPanel VerticalAlignment="Center" Visibility="{x:Bind h:Ui.Visible(Playback.HasSource), Mode=OneWay}">
                 <TextBlock x:Uid="PlayingFrom" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
                 <TextBlock Text="{x:Bind Playback.SourceTitle, Mode=OneWay}" FontSize="15" FontWeight="Medium"
                            TextTrimming="CharacterEllipsis" MaxLines="1" />

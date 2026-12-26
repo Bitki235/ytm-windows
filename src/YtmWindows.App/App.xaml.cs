@@ -152,6 +152,15 @@ public partial class App : Application
             settings.Changed += _ => preloader.Wake(); // level or quality
             return preloader;
         });
+        s.AddSingleton(sp => new ConnectionMonitor(async ct =>
+        {
+            // An address of YouTube that only says "I am here", without cookies
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(5));
+            using var request = new HttpRequestMessage(HttpMethod.Head, "https://music.youtube.com/generate_204");
+            using var answer = await sp.GetRequiredService<HttpClient>().SendAsync(request, limit.Token).ConfigureAwait(false);
+            return true;
+        }));
         s.AddSingleton<PlaybackService>();
         s.AddSingleton<DiscordPresenceService>();
         s.AddSingleton<PhoneRemoteService>();

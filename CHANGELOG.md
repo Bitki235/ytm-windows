@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A lost connection no longer ends the music. The song waits and goes on at the same place, also when the network has changed meanwhile.
+  Before, the app skipped up to three songs and stopped. A notice says that the connection is missing.
+- When the connection is back, the open page, the side bar and the account load by themselves. The button *Try again* no longer stays on top
+  of the page that has loaded.
+- On a very slow connection the app no longer shows the sign-in page although you are signed in, and pages say that there is no
+  connection instead of staying empty.
 - The volume set for the app in the volume mixer of Windows was back at 100 % after every start. It is now kept, also for other output
   devices. What Windows lowers during a call is not taken for a change of yours.
 - Opening the app right after closing it no longer comes to nothing while an update is being installed. It opens as soon as the update

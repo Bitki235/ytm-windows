@@ -10,8 +10,11 @@ using YtmWindows.Core.Models;
 
 namespace YtmWindows.App.Views;
 
-public sealed partial class LibraryPage : Page
+public sealed partial class LibraryPage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     private LibrarySection _section;
     public LibraryViewModel VM { get; } = App.Services.GetRequiredService<LibraryViewModel>();
 

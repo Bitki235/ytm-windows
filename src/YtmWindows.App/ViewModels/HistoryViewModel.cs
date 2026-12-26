@@ -24,7 +24,9 @@ public sealed partial class HistoryViewModel(YouTubeMusicApi api, PlaybackServic
     public ObservableCollection<object> Rows { get; } = [];
 
     [ObservableProperty] public partial bool IsLoading { get; set; }
-    [ObservableProperty] public partial string? Error { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasFailed))] public partial string? Error { get; set; }
+    /// <summary>For XAML: x:Bind does not notice when a text it hands to a function becomes null.</summary>
+    public bool HasFailed => Error is not null;
     [ObservableProperty] public partial bool IsEmpty { get; set; }
 
     public bool HasContent => Rows.Count > 0;

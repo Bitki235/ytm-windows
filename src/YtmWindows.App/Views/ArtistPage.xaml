@@ -169,7 +169,7 @@
         <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="Rows" />
 
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420"
-                    Visibility="{x:Bind h:Ui.VisibleIf(VM.Error), Mode=OneWay}">
+                    Visibility="{x:Bind h:Ui.Visible(VM.HasFailed), Mode=OneWay}">
             <FontIcon Glyph="&#xE783;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <TextBlock Text="{x:Bind VM.Error, Mode=OneWay}" TextWrapping="Wrap" TextAlignment="Center" />
             <Button x:Uid="Retry" HorizontalAlignment="Center" Click="Retry_Click" Style="{StaticResource PillOutlineButtonStyle}" />

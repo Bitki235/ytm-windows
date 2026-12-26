@@ -260,7 +260,9 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
             catch (StreamResolveException ex)
             {
                 failures.Add((attempts[i].Name, attempts[i].Cookies, ex));
-                if (i + 1 == attempts.Count) throw StreamResolveException.Combine(videoId, manager.JsRuntime, failures);
+                // The other runs would need the same connection, and each may take a quarter of a minute to give up
+                if (i + 1 == attempts.Count || ex.Problem == StreamProblem.NoConnection)
+                    throw StreamResolveException.Combine(videoId, manager.JsRuntime, failures);
                 Log.Info($"Retrying {videoId} ({attempts[i + 1].Name}): {ex.Message}");
             }
         }

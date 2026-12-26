@@ -185,6 +185,15 @@ public sealed class YtDlpResolverTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Without_a_connection_one_run_is_enough()
+    {
+        var resolver = Create((_, _) => Error("Unable to download API page: Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)"));
+        var ex = await Assert.ThrowsAsync<StreamResolveException>(() => resolver.ResolveAsync("a"));
+        Assert.Equal(StreamProblem.NoConnection, ex.Problem);
+        Assert.Single(Used);
+    }
+
+    [Fact]
     public async Task Too_many_requests_come_before_a_missing_runtime()
     {
         var resolver = Create((p, _) => Error(p.HasCookies ? "HTTP Error 429: Too Many Requests" : "blocked"), js: null);

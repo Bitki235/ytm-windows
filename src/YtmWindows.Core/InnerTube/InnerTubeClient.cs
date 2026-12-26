@@ -75,7 +75,7 @@ public sealed class InnerTubeClient(HttpClient http, SessionService session)
             if (s.AuthorizationHeader() is { } auth) req.Headers.TryAddWithoutValidation("Authorization", auth);
         }
 
-        using var res = await http.SendAsync(req, ct).ConfigureAwait(false);
+        using var res = await RequestAsync(req, ct).ConfigureAwait(false);
         if (res.Headers.TryGetValues("Set-Cookie", out var setCookies)) session.ApplySetCookies(setCookies);
 
         var bytes = await res.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
@@ -91,6 +91,19 @@ public sealed class InnerTubeClient(HttpClient http, SessionService session)
     }
 
     /// <summary>
+    /// HttpClient reports its time limit as a cancellation. Callers ignore those, because they cancel requests themselves, and
+    /// the page would stay empty without a word.
+    /// </summary>
+    private async Task<HttpResponseMessage> RequestAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        try { return await http.SendAsync(request, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new HttpRequestException("YouTube Music did not answer in time.", ex);
+        }
+    }
+
+    /// <summary>
     /// GET to a statistics URL (s.youtube.com) with the cookies of the session, as the browser sends it as an image
     /// ping. Rotating cookies from the response are saved.
     /// </summary>
@@ -102,7 +115,7 @@ public sealed class InnerTubeClient(HttpClient http, SessionService session)
         req.Headers.TryAddWithoutValidation("Referer", CookieSession.Origin + "/");
         if (session.Current is { } s) req.Headers.TryAddWithoutValidation("Cookie", s.CookieHeader(req.RequestUri!.Host));
 
-        using var res = await http.SendAsync(req, ct).ConfigureAwait(false);
+        using var res = await RequestAsync(req, ct).ConfigureAwait(false);
         if (res.Headers.TryGetValues("Set-Cookie", out var setCookies)) session.ApplySetCookies(setCookies);
         if (res.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) throw new AuthExpiredException();
         if (!res.IsSuccessStatusCode)

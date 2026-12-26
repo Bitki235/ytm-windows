@@ -22,6 +22,23 @@ public sealed class RangedHttpStream : Stream
     private readonly ConcurrentDictionary<long, Task<byte[]>> _blocks = new();
     private readonly CancellationTokenSource _disposeCts = new();
     private long _position;
+    private int _waiting;
+
+    /// <summary>Time without a single byte after which a request starts over.</summary>
+    internal TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Without a connection reading waits until it is back instead of failing, which would end the song. For the player; whoever
+    /// loads ahead of time gives up and tries another time.
+    /// </summary>
+    public bool WaitsForConnection { get; set; }
+
+    /// <summary>A part of the song cannot be loaded because there is no connection. The player may still have some seconds.</summary>
+    public bool IsWaiting => Volatile.Read(ref _waiting) > 0;
+
+    /// <summary>The connection was lost just now. Not on the UI thread.</summary>
+    public event Action? ConnectionLost;
 
     /// <summary>Where the bytes come from.</summary>
     public sealed record Source(Uri Url, IReadOnlyDictionary<string, string>? Headers);
@@ -145,26 +162,61 @@ public sealed class RangedHttpStream : Stream
             throw;
         }
         var url = $"{source.Url}&range={start}-{end}";
-        for (var attempt = 1; ; attempt++)
+        var isWaiting = false;
+        try
         {
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                foreach (var (k, v) in source.Headers ?? new Dictionary<string, string>()) req.Headers.TryAddWithoutValidation(k, v);
-                using var res = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, _disposeCts.Token)
-                    .ConfigureAwait(false);
-                if (!res.IsSuccessStatusCode)
-                    throw new IOException($"googlevideo returned {(int)res.StatusCode} for bytes {start}-{end}");
-                var bytes = await res.Content.ReadAsByteArrayAsync(_disposeCts.Token).ConfigureAwait(false);
-                // Correct the file header of DASH m4a, otherwise Media Foundation reports the end at once
-                if (index == 0 && FragmentedMp4.FixEditLists(bytes)) Log.Info("Fixed edit list in fragmented MP4");
-                return bytes;
-            }
-            catch (Exception ex) when (attempt < 6 && !_disposeCts.IsCancellationRequested && ex is HttpRequestException or IOException)
-            {
+                try { return await RequestAsync(source, url, index, start, end).ConfigureAwait(false); }
                 // Freshly resolved URLs sometimes return 403 for a moment before they are valid
-                await Task.Delay(250 * attempt, _disposeCts.Token).ConfigureAwait(false);
+                catch (IOException) when (attempt < 6) { }
+                catch (HttpRequestException) when (attempt < 6 || WaitsForConnection)
+                {
+                    if (WaitsForConnection && !isWaiting && attempt > 1)
+                    {
+                        isWaiting = true;
+                        if (Interlocked.Increment(ref _waiting) == 1) ConnectionLost?.Invoke();
+                    }
+                }
+                var pause = TimeSpan.FromMilliseconds(250 * attempt);
+                await Task.Delay(pause < LongestPause ? pause : LongestPause, _disposeCts.Token).ConfigureAwait(false);
             }
+        }
+        finally { if (isWaiting) Interlocked.Decrement(ref _waiting); }
+    }
+
+    /// <exception cref="HttpRequestException">There is no connection.</exception>
+    /// <exception cref="IOException">The server refuses.</exception>
+    private async Task<byte[]> RequestAsync(Source source, string url, long index, long start, long end)
+    {
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, url);
+            foreach (var (k, v) in source.Headers ?? new Dictionary<string, string>()) req.Headers.TryAddWithoutValidation(k, v);
+            // Only the headers count for the time limit of the client: on a slow line half a megabyte takes longer than that
+            stall.CancelAfter(StallTimeout);
+            using var res = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
+            if (!res.IsSuccessStatusCode)
+                throw new IOException($"googlevideo returned {(int)res.StatusCode} for bytes {start}-{end}");
+            using var body = await res.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false);
+            var bytes = new byte[end - start + 1];
+            for (var filled = 0; filled < bytes.Length;)
+            {
+                stall.CancelAfter(StallTimeout);
+                int read;
+                try { read = await body.ReadAsync(bytes.AsMemory(filled), stall.Token).ConfigureAwait(false); }
+                catch (IOException ex) { throw new HttpRequestException("The connection broke off.", ex); }
+                if (read == 0) return bytes[..filled]; // the server has no more
+                filled += read;
+            }
+            // Correct the file header of DASH m4a, otherwise Media Foundation reports the end at once
+            if (index == 0 && FragmentedMp4.FixEditLists(bytes)) Log.Info("Fixed edit list in fragmented MP4");
+            return bytes;
+        }
+        catch (OperationCanceledException ex) when (!_disposeCts.IsCancellationRequested)
+        {
+            throw new HttpRequestException("No more data arrives.", ex);
         }
     }
 

@@ -437,6 +437,8 @@ Then come back to this window. A restart is not needed.
   <data name="Problem_Unavailable" xml:space="preserve"><value>YouTube does not offer this song, perhaps only in your country.</value></data>
   <data name="Problem_TimedOut" xml:space="preserve"><value>YouTube took too long to answer. Try again.</value></data>
   <data name="Problem_NoSpace" xml:space="preserve"><value>This PC has probably run out of disk space. New songs need room in the temp folder of Windows, usually on drive C:.</value></data>
+  <data name="Problem_NoConnection" xml:space="preserve"><value>No connection to YouTube. It goes on by itself when the connection is back.</value></data>
+  <data name="Problem_Waiting" xml:space="preserve"><value>No connection. The song goes on as soon as it is back.</value></data>
   <data name="Problem_Other" xml:space="preserve"><value>YouTube did not deliver any audio that can be played. Try again later.</value></data>
   <data name="Onboarding_Title" xml:space="preserve"><value>Welcome! Pick a look</value></data>
   <data name="OnboardingLookHint.Text" xml:space="preserve"><value>Click through them, the app changes right away. You can switch at any time in the settings.</value></data>

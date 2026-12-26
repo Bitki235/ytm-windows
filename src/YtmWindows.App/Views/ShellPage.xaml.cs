@@ -32,6 +32,7 @@ public sealed partial class ShellPage : Page
     private readonly SettingsStore _settings = App.Services.GetRequiredService<SettingsStore>();
     private readonly PhoneRemoteService _phone = App.Services.GetRequiredService<PhoneRemoteService>();
     private readonly RuntimeSetup _runtime = App.Services.GetRequiredService<RuntimeSetup>();
+    private readonly ConnectionMonitor _connection = App.Services.GetRequiredService<ConnectionMonitor>();
     private readonly DispatcherQueueTimer _errorTimer;
     /// <summary>Below this window width the side bar is the narrow strip unless the menu button opened it.</summary>
     private readonly double _narrowWidth = Designs.Get<double>("YtmNarrowWidth");
@@ -403,6 +404,7 @@ public sealed partial class ShellPage : Page
         UpdateTitleBar();
         App.MainWindow.Activated += OnWindowActivated;
         _runtime.Changed += OnRuntimeChanged;
+        _connection.Returned += OnConnectionReturned;
         ShowRuntime();
         Rest(App.MainWindow.IsHidden); // built again while nobody looks, or started without a window
     }
@@ -410,8 +412,10 @@ public sealed partial class ShellPage : Page
     // ---------- Deno / Node.js ----------
 
     private RuntimeState _shownRuntime = new(RuntimeStep.None);
-    /// <summary>The error bar says that a song does not play without a runtime.</summary>
-    private bool _errorNeedsRuntime;
+
+    private enum Missing { Nothing, Runtime, Connection }
+    /// <summary>The error bar stays until this is there: without it no song plays.</summary>
+    private Missing _errorWaitsFor;
 
     private void OnRuntimeChanged() => DispatcherQueue.TryEnqueue(() => { if (Current == this) ShowRuntime(); });
 
@@ -434,7 +438,7 @@ public sealed partial class ShellPage : Page
                 ShowRuntimeFailure(state.Error!);
                 break;
             default:
-                if (_errorNeedsRuntime) ErrorBar.IsOpen = false;
+                if (_errorWaitsFor == Missing.Runtime) ErrorBar.IsOpen = false;
                 break;
         }
     }
@@ -464,8 +468,27 @@ public sealed partial class ShellPage : Page
 
     private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
     {
-        if (e.WindowActivationState != WindowActivationState.Deactivated) _ = _runtime.ReturnAsync();
+        if (e.WindowActivationState == WindowActivationState.Deactivated) return;
+        _ = _runtime.ReturnAsync();
+        if (_connection.IsLost) _connection.Hurry();
     }
+
+    private void OnConnectionReturned() => DispatcherQueue.TryEnqueue(async () =>
+    {
+        if (Current != this) return;
+        if (_errorWaitsFor == Missing.Connection) ErrorBar.IsOpen = false;
+        if (ContentFrame.Content is IReloads { NeedsReload: true } page) page.Reload();
+        if (!VM.HasPlaylists) _ = VM.LoadPlaylistsAsync();
+        if (VM.Account is not null) return;
+        try
+        {
+            var account = await App.MainWindow.AskAccountAsync(Timeout.InfiniteTimeSpan);
+            if (Current != this) return;
+            if (account is not null) VM.Account = account;
+            else App.MainWindow.ShowLogin(Loc.Get("Error.SessionExpired"));
+        }
+        catch (Exception ex) { Ui.ErrorText(ex); } // lost again, or the sign-in page is already on its way
+    });
 
     private void RuntimeRetry_Click(object sender, RoutedEventArgs e) => _ = _runtime.RetryAsync();
 
@@ -502,6 +525,7 @@ public sealed partial class ShellPage : Page
         _barMove.Stop();
         App.MainWindow.Activated -= OnWindowActivated;
         _runtime.Changed -= OnRuntimeChanged;
+        _connection.Returned -= OnConnectionReturned;
         _playback.Error -= OnPlaybackError;
         _playback.PropertyChanged -= OnPlaybackChanged;
         _likes.Failed -= OnLikeFailed;
@@ -527,7 +551,7 @@ public sealed partial class ShellPage : Page
         NowQueue.Rest(rests);
         // A message that nobody could see keeps its time until the window is back
         if (rests) _errorTimer.Stop();
-        else if (ErrorBar.IsOpen && !_errorNeedsRuntime) _errorTimer.Start();
+        else if (ErrorBar.IsOpen && _errorWaitsFor == Missing.Nothing) _errorTimer.Start();
         LayoutRoot.Visibility = Ui.Collapsed(rests);
         if (!rests) UpdateLayout();
     }
@@ -536,6 +560,7 @@ public sealed partial class ShellPage : Page
     public void StopTimers()
     {
         _runtime.Changed -= OnRuntimeChanged;
+        _connection.Returned -= OnConnectionReturned;
         _errorTimer.Stop();
         _phoneGlow.Stop();
         _sideMove.Stop();
@@ -1075,7 +1100,7 @@ public sealed partial class ShellPage : Page
     public void ShowInfo(string message) => ShowBar(message, InfoBarSeverity.Success);
 
     private void ShowBar(string message, InfoBarSeverity severity, string? actionText = null, Action? action = null,
-        string title = "", string? details = null, bool stay = false)
+        string title = "", string? details = null, Missing waitsFor = Missing.Nothing)
     {
         ErrorBar.Severity = severity;
         ErrorBar.Title = title;
@@ -1093,10 +1118,10 @@ public sealed partial class ShellPage : Page
             };
             ErrorBar.ActionButton = button;
         }
-        _errorNeedsRuntime = stay;
+        _errorWaitsFor = waitsFor;
         ShowNotice(ErrorBar, fromBelow: true);
         _errorTimer.Stop();
-        if (stay) return;
+        if (waitsFor != Missing.Nothing) return;
         _errorTimer.Interval = TimeSpan.FromSeconds(details is null ? 6 : 12); // time to find and open the details
         if (!_rests) _errorTimer.Start();
     }
@@ -1118,7 +1143,8 @@ public sealed partial class ShellPage : Page
         RuntimeDetails.FoldIn();
         ShowBar(error.Message, InfoBarSeverity.Error,
             error.NeedsJsRuntime ? Loc.Get("RuntimeRetry.Content") : null, error.NeedsJsRuntime ? () => _ = _runtime.RetryAsync() : null,
-            error.Title, error.Details is { } details ? $"{details}\nApp: {App.Version}" : null, stay: error.NeedsJsRuntime);
+            error.Title, error.Details is { } details ? $"{details}\nApp: {App.Version}" : null, error.NeedsJsRuntime ? Missing.Runtime
+                : error.Problem == StreamProblem.NoConnection && _connection.IsLost ? Missing.Connection : Missing.Nothing);
     }
 
     private void OnLikeFailed(object? sender, LikeFailedEventArgs e) =>

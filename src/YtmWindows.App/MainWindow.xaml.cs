@@ -1,3 +1,4 @@
+using System.Net;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
@@ -12,6 +13,7 @@ using YtmWindows.App.Views;
 using YtmWindows.Core;
 using YtmWindows.Core.Auth;
 using YtmWindows.Core.Demo;
+using YtmWindows.Core.InnerTube;
 using YtmWindows.Core.Instances;
 using YtmWindows.Core.Models;
 using YtmWindows.Core.Settings;
@@ -77,6 +79,7 @@ public sealed partial class MainWindow : Window
         App.Services.GetRequiredService<Services.DiscordPresenceService>().Stop();
         App.Services.GetRequiredService<Services.PhoneRemoteService>().Stop();
         App.Services.GetRequiredService<PlaybackService>().Dispose();
+        App.Services.GetRequiredService<ConnectionMonitor>().Dispose();
         if (installUpdate) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
     }
 
@@ -226,6 +229,15 @@ public sealed partial class MainWindow : Window
         _ = OpenAsync();
     }
 
+    /// <summary>The start picture does not stay longer than this; the name of the user can come later.</summary>
+    private static readonly TimeSpan MaxAccountWait = TimeSpan.FromSeconds(8);
+
+    /// <summary>Who is signed in; null if the sign-in has expired and cannot be renewed.</summary>
+    /// <exception cref="TimeoutException">No answer within the limit.</exception>
+    public async Task<Account?> AskAccountAsync(TimeSpan limit) =>
+        await _api.GetAccountAsync().WaitAsync(limit)
+        ?? (await _session.TryRefreshAsync() ? await _api.GetAccountAsync() : null);
+
     private async Task OpenAsync()
     {
         if (DemoMode.Page == "login")
@@ -239,24 +251,16 @@ public sealed partial class MainWindow : Window
         {
             try
             {
-                var account = await _api.GetAccountAsync();
-                if (account is not null)
-                {
-                    ShowShell(account);
-                    return;
-                }
-                if (await _session.TryRefreshAsync() && await _api.GetAccountAsync() is { } renewed)
-                {
-                    ShowShell(renewed);
-                    return;
-                }
-                ShowLogin(Loc.Get("Error.SessionExpired"));
+                if (await AskAccountAsync(MaxAccountWait) is { } account) ShowShell(account);
+                else ShowLogin(Loc.Get("Error.SessionExpired"));
                 return;
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or InnerTubeException { Status: >= HttpStatusCode.InternalServerError })
             {
-                Log.Error("No connection at startup", ex);
-                ShowShell(null); // offline: show the interface anyway
+                // Nothing says that the sign-in is no good: show the interface anyway, it asks again once YouTube answers
+                Log.Info($"No answer at startup: {ex.Message}");
+                App.Services.GetRequiredService<ConnectionMonitor>().Lost();
+                ShowShell(null);
                 return;
             }
             catch (Exception ex)

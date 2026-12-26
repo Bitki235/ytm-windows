@@ -14,8 +14,11 @@ namespace YtmWindows.App.Views;
 /// Search result (2E): top result card and shelves from the response, clicks through <see cref="ShellPage.Open"/>.
 /// The page stays cached: going back to the same query does not load again and keeps the scroll position.
 /// </summary>
-public sealed partial class SearchPage : Page
+public sealed partial class SearchPage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     private readonly PlaybackService _playback = App.Services.GetRequiredService<PlaybackService>();
     public SearchViewModel VM { get; } = App.Services.GetRequiredService<SearchViewModel>();
 

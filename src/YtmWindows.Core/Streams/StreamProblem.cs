@@ -12,6 +12,8 @@ public enum StreamProblem
     Private,
     Unavailable,
     TimedOut,
+    /// <summary>YouTube cannot be reached. Another song would not play either.</summary>
+    NoConnection,
     /// <summary>yt-dlp unpacks itself into the temp folder for every run, which fails on a full disk.</summary>
     NoSpace,
 }
@@ -33,6 +35,9 @@ public class StreamResolveException(string message, StreamProblem? problem = nul
         if (Has("rate-limit") || Has("rate limit") || Has("HTTP Error 429") || Has("not a bot")) return StreamProblem.RateLimited;
         if (Has("Private video")) return StreamProblem.Private;
         if (Has("Video unavailable") || Has("not available in your country")) return StreamProblem.Unavailable;
+        // With "HTTP Error" there was an answer
+        if (Has("getaddrinfo failed") || Has("Failed to resolve") || Has("Failed to establish a new connection") || Has("Unable to connect to proxy")
+            || Has("Connection aborted") || Has("Connection reset") || Has("WinError 10051") || Has("WinError 10065")) return StreamProblem.NoConnection;
         return Has("timed out") ? StreamProblem.TimedOut : StreamProblem.Other;
     }
 
@@ -47,6 +52,7 @@ public class StreamResolveException(string message, StreamProblem? problem = nul
         StreamProblem? First(StreamProblem problem) => failures.Any(f => f.Error.Problem == problem) ? problem : null;
 
         var problem = First(StreamProblem.NoSpace) // then nothing else could be tried
+            ?? First(StreamProblem.NoConnection)
             ?? First(StreamProblem.RateLimited)
             ?? (wasSignedIn ? runtime.State switch
             {

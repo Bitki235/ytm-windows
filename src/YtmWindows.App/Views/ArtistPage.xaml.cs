@@ -21,8 +21,11 @@ namespace YtmWindows.App.Views;
 /// Artist page (2F) or profile: header image, shuffled mix and mix, below them top songs and shelves. Stays
 /// cached in the frame, going back to the same artist does not load again.
 /// </summary>
-public sealed partial class ArtistPage : Page
+public sealed partial class ArtistPage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     private readonly PlaybackService _playback = App.Services.GetRequiredService<PlaybackService>();
     public ArtistViewModel VM { get; } = App.Services.GetRequiredService<ArtistViewModel>();
     private SpriteVisual? _banner;

@@ -437,6 +437,8 @@ Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
   <data name="Problem_Unavailable" xml:space="preserve"><value>YouTube bietet diesen Titel nicht an, vielleicht nur in deinem Land nicht.</value></data>
   <data name="Problem_TimedOut" xml:space="preserve"><value>YouTube hat zu lange nicht geantwortet. Versuch es noch einmal.</value></data>
   <data name="Problem_NoSpace" xml:space="preserve"><value>Auf diesem PC ist vermutlich kein Speicherplatz mehr frei. Neue Titel brauchen Platz im Temp-Ordner von Windows, meist auf Laufwerk C:.</value></data>
+  <data name="Problem_NoConnection" xml:space="preserve"><value>Keine Verbindung zu YouTube. Es geht von selbst weiter, sobald sie wieder da ist.</value></data>
+  <data name="Problem_Waiting" xml:space="preserve"><value>Keine Verbindung. Der Titel läuft weiter, sobald sie wieder da ist.</value></data>
   <data name="Problem_Other" xml:space="preserve"><value>YouTube hat keinen abspielbaren Ton geliefert. Versuch es später noch einmal.</value></data>
   <data name="Onboarding_Title" xml:space="preserve"><value>Willkommen! Such dir ein Design aus</value></data>
   <data name="OnboardingLookHint.Text" xml:space="preserve"><value>Klick dich durch, die App ändert sich sofort mit. In den Einstellungen kannst du jederzeit wechseln.</value></data>

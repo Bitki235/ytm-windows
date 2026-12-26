@@ -10,8 +10,11 @@ using YtmWindows.App.ViewModels;
 namespace YtmWindows.App.Views;
 
 /// <summary>History (3C.4): songs by group, removal through the menu and Delete.</summary>
-public sealed partial class HistoryPage : Page
+public sealed partial class HistoryPage : Page, IReloads
 {
+    public bool NeedsReload => VM.HasFailed || VM.IsLoading;
+    public void Reload() => Retry_Click(this, new RoutedEventArgs());
+
     public HistoryViewModel VM { get; } = App.Services.GetRequiredService<HistoryViewModel>();
 
     public HistoryPage()

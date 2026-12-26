@@ -59,6 +59,24 @@
   version count. When you log something new that belongs to the user (a title, a name), put it into quotes: everything in quotes goes. Add a
   line to `ProblemReportTests` for a new kind of message.
 
+## Without a connection
+
+- `ConnectionMonitor` (Core) does nothing until somebody reports a lost connection (`Ui.ErrorText`, the start, the playing song). Then it asks a small
+  address of YouTube, after 2 seconds and less and less often up to every 30, at once when Windows reports another network or the window
+  is activated, and raises `Returned`. Pages with an error or still loading load again (`IReloads`), so do the account and the side bar.
+- At the start the app waits eight seconds for the account at most, then it opens without. Only an answer that says so leads to the
+  sign-in page.
+- HttpClient reports its time limit as a cancellation, which view models ignore. `InnerTubeClient` turns it into an `HttpRequestException`.
+- The stream of the playing song waits (`RangedHttpStream.WaitsForConnection`) instead of failing, as an error would end the song. MediaPlayer
+  keeps saying "playing" meanwhile, so `PlaybackService.TellIfWaiting` looks whether the position moves. If YouTube answers again but the
+  server of the song does not, the stream gives up after ten seconds.
+- An error of the player (the address has expired or belongs to another network, as after standby) resolves the song once more and goes on at the
+  same place. The player reports each error twice; the second one belongs to the old source and is ignored.
+- If a song cannot be resolved without a connection, the app stays with it instead of skipping, and starts it when the connection
+  is back within ten minutes.
+- `YTM_DEMO_NET=<file>` plays a bad network in demo mode, see `DemoNet`: write `off`, `hang`, `403`, a number of kilobytes per second or `ok`
+  into the file while the app runs. Replace `silence.wav` by a longer or finer one to have more to load.
+
 ## Volume
 
 - The volume slider sets `MediaPlayer.Volume`; the mixer of Windows has a volume of its own for the app, and both are multiplied.
@@ -472,7 +490,8 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   with `ToString()` of their item.
 - Everything after the dot of a text in `Resources.resw` is a property of the element with that `x:Uid`. A text
   `Design.Hint` read from code therefore breaks the page with `x:Uid="Design"`; name it `Design_Hint`.
-- `x:Bind` does not call a function again when its argument becomes null. Bind to a bool property instead.
+- `x:Bind` does not call a function again when its argument becomes null: the text goes, but what `VisibleIf` has shown stays. Bind to a
+  bool property instead (`HasFailed`).
 - Two visual state groups that set the same property (for example the foreground on hover and when checked) fight
   each other when one state ends. Give each property to one group only.
 - `Parent` of a `ScrollViewer`'s content is not reliable. To move an element between hosts, clear every host first.
