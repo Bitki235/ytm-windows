@@ -137,8 +137,10 @@ To uninstall, use **Settings → Apps → Installed apps** in Windows. A check b
 
 ## Requirements
 
-- Windows 10 version 2004 (build 19041) or later, x64 or ARM64
-- [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on current Windows) for signing in
+- Windows 10 version 2004 (build 19041) or later, or Windows 11, x64 or ARM64. The app is made and used on Windows 11 x64.
+  **Windows 10 and ARM64 are not tested yet**; if something does not work there, please [open an issue](https://github.com/thiomains/ytm-windows/issues)
+- [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for signing in. Windows 11 has it, most PCs with Windows 10 as well;
+  if it is missing, the sign-in page links to it
 - A Google account
 - About 150 MB of free disk space for the tools below
 

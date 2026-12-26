@@ -85,10 +85,12 @@ jobs:
       - name: Uninstall
         shell: pwsh
         run: |
-          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$env:PACK_ID"
-          cmd /c (Get-ItemProperty $key).QuietUninstallString
-          for ($i = 0; $i -lt 40 -and (Test-Path "$env:LOCALAPPDATA\$env:PACK_ID\current"); $i++) { Start-Sleep -Milliseconds 500 }
-          if ((Test-Path $key) -or (Test-Path "$env:LOCALAPPDATA\$env:PACK_ID\current")) { Write-Host "::error::Something is left of the app"; exit 1 }
+          $folder = "$env:LOCALAPPDATA\$env:PACK_ID"
+          $entry = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$env:PACK_ID"
+          if (-not (Test-Path $entry)) { Write-Host "::error::Windows does not list the app"; exit 1 }
+          & "$folder\Update.exe" --uninstall --silent
+          for ($i = 0; $i -lt 60 -and ((Test-Path $entry) -or (Test-Path "$folder\current")); $i++) { Start-Sleep -Milliseconds 500 }
+          if ((Test-Path $entry) -or (Test-Path "$folder\current")) { Write-Host "::error::Something is left of the app"; exit 1 }
 
       - name: Pictures and logs
         if: always()
