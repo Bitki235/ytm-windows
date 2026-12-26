@@ -50,7 +50,8 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     private readonly Dictionary<string, Task<double?>> _loudness = [];
     private double _gain = 1;
     private readonly MixerVolume _mixer;
-    private int _syncingMixer;
+    private readonly Lock _mixerGate = new();
+    private AudioSessions? _sessions;
     private bool _mixerFailed;
     private DispatcherQueueTimer? _saveVolumeTimer;
     private RangedHttpStream? _currentStream;
@@ -121,11 +122,12 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             if (Current is null) return;
             var position = _player.PlaybackSession.Position.TotalSeconds;
             PositionSeconds = position;
-            if (IsPlaying) _ = Task.Run(SyncMixer); // off the UI thread: Windows asks every output device
+            if (IsPlaying) _ = Task.Run(SyncMixer);
             if (_settings.Current.ReportPlayback && _listen.Tick(position, IsPlaying) is { } videoId)
                 _ = ReportPlaybackAsync(videoId, position);
         };
         _timer.Start();
+        _ = Task.Run(FollowMixer);
 
         // Provide/update yt-dlp at startup already, so that the first song starts faster
         if (!DemoMode.IsOn) _ = Task.Run(async () =>
@@ -250,36 +252,42 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     private void ApplyVolume() => _player.Volume = VolumeCurve.Amplitude(Volume) * _gain;
 
     /// <summary>Restores or saves the volume of the app in the mixer of Windows, see <see cref="MixerVolume"/>.</summary>
-    /// <returns>false while the player has no audio session yet.</returns>
-    private bool SyncMixer()
+    private void SyncMixer()
     {
-        if (Interlocked.Exchange(ref _syncingMixer, 1) == 1) return false;
+        if (_sessions is not { } sessions) return;
         try
         {
-            var before = _mixer.Volume;
-            var found = _mixer.Sync(AudioSessions.OfThisProcess());
-            var volume = _mixer.Volume;
-            if (volume != before) Post(() => _settings.Update(x => x with { MixerVolume = volume }));
-            return found;
+            lock (_mixerGate)
+            {
+                var before = _mixer.Volume;
+                _mixer.Sync(sessions.Current);
+                var volume = _mixer.Volume;
+                if (volume != before) Post(() => _settings.Update(x => x with { MixerVolume = volume }));
+            }
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException)
         {
             // e.g. a device that was just unplugged; the next call tries again
             if (!_mixerFailed) Log.Error("Could not read the volume mixer", ex);
             _mixerFailed = true;
-            return false;
         }
-        finally { Volatile.Write(ref _syncingMixer, 0); }
     }
 
     /// <summary>
-    /// The audio session appears shortly before the first sound of the first song. Waiting for the next tick of the timer
-    /// would let the song start at 100 %.
+    /// A session appears just before the first sound on an output device. Waiting for the next tick of the timer would let the
+    /// music play at 100 % until then.
     /// </summary>
-    private async Task RestoreMixerAsync(CancellationToken ct)
+    private void FollowMixer()
     {
-        for (var waited = 0; waited < 1000 && !ct.IsCancellationRequested && !SyncMixer(); waited++)
-            await Task.Delay(10, CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            var sessions = new AudioSessions();
+            sessions.Appeared += SyncMixer;
+            sessions.Ducked += _mixer.SetDucked;
+            _sessions = sessions;
+            sessions.Start();
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { Log.Error("Could not follow the volume mixer", ex); }
     }
 
     private void OnSettingsChanged(AppSettings s)
@@ -662,7 +670,6 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             var item = new MediaPlaybackItem(create());
             ApplyDisplayProperties(item, track);
             _player.Source = item;
-            _ = Task.Run(() => RestoreMixerAsync(cts.Token));
             oldStream?.Dispose(); // only after the switch, so that the old song does not break off in the middle of a read
             if (autoplay) _player.Play();
             return true;

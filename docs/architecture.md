@@ -56,8 +56,12 @@
 - The volume slider sets `MediaPlayer.Volume`; the mixer of Windows has a volume of its own for the app, and both are multiplied.
 - Windows stores the volume of the mixer by the ID of the audio session. `MediaPlayer` uses a random ID in every process, so Windows
   never finds the stored value again and starts at 100 %. `MixerVolume` (Core) keeps it in the settings instead, and `AudioSessions`
-  (App) finds the sessions of the process. The session appears about 50 ms before the first sound: `PlaybackService.RestoreMixerAsync`
-  looks for it every few milliseconds then, and the timer of the player once per tick, also to notice another output device.
+  (App) finds the sessions of the process. There is one per output device, and it appears a few milliseconds before the first sound there, so
+  Windows has to tell about it (`IAudioSessionNotification`). Do not look for "a session" instead: the player already has one on the default
+  device when the app starts, also if the music then plays on another. What the user changes in the mixer is noticed by the timer of the player.
+- While a song plays, Windows itself takes the volume along to another output device.
+- Windows can lower other sounds during a call, and the slider in the mixer goes with it. `IAudioVolumeDuckNotification` tells, and until five
+  seconds after the call nothing is taken over from the mixer.
 
 ## Lyrics
 

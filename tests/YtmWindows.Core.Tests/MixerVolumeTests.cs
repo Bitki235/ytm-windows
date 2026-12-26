@@ -16,7 +16,7 @@ public class MixerVolumeTests
         var session = new FakeSession("a");
         var mixer = new MixerVolume(0.05);
 
-        Assert.True(mixer.Sync([session]));
+        mixer.Sync([session]);
 
         Assert.Equal(0.05, session.Volume);
         Assert.Equal(0.05, mixer.Volume);
@@ -27,7 +27,7 @@ public class MixerVolumeTests
     {
         var mixer = new MixerVolume(0.3);
 
-        Assert.False(mixer.Sync([]));
+        mixer.Sync([]);
 
         Assert.Equal(0.3, mixer.Volume);
     }
@@ -90,5 +90,54 @@ public class MixerVolumeTests
         mixer.Sync([after, before]);
 
         Assert.Equal(0.5, after.Volume);
+    }
+
+    [Fact]
+    public void What_Windows_lowers_during_a_call_is_not_kept()
+    {
+        var time = new ManualTime();
+        var session = new FakeSession("a");
+        var mixer = new MixerVolume(0.6, time);
+        mixer.Sync([session]);
+
+        mixer.SetDucked(true);
+        session.Volume = 0.12;
+        mixer.Sync([session]);
+        Assert.Equal(0.6, mixer.Volume);
+
+        mixer.SetDucked(false); // the volume comes back step by step
+        session.Volume = 0.3;
+        mixer.Sync([session]);
+        Assert.Equal(0.6, mixer.Volume);
+
+        session.Volume = 0.6;
+        time.Now += MixerVolume.AfterCall;
+        mixer.Sync([session]);
+        Assert.Equal(0.6, mixer.Volume);
+        Assert.Equal(0.6, session.Volume);
+    }
+
+    [Fact]
+    public void What_the_user_changes_during_a_call_counts_after_it()
+    {
+        var time = new ManualTime();
+        var session = new FakeSession("a");
+        var mixer = new MixerVolume(0.6, time);
+        mixer.Sync([session]);
+
+        mixer.SetDucked(true);
+        session.Volume = 0.9;
+        mixer.Sync([session]);
+        mixer.SetDucked(false);
+        time.Now += MixerVolume.AfterCall;
+        mixer.Sync([session]);
+
+        Assert.Equal(0.9, mixer.Volume);
+    }
+
+    private sealed class ManualTime : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }
