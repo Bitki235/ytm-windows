@@ -29,24 +29,33 @@ public sealed class StartAfterUpdate(string dataFolder, TimeProvider? time = nul
         var mine = $"{_note}-{Guid.NewGuid():N}";
         try
         {
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    File.Move(_note, mine); // only one of them can
-                    break;
-                }
-                // Two at the same moment, or a virus scanner, keep each other out for a blink. Gone means that somebody else has it
-                catch (IOException ex) when (ex is not (FileNotFoundException or DirectoryNotFoundException) && attempt < 20)
-                {
-                    Thread.Sleep(10);
-                }
-            }
-            var left = long.TryParse(File.ReadAllText(mine), out var at) ? DateTimeOffset.FromUnixTimeMilliseconds(at) : default;
-            File.Delete(mine);
+            Patiently(() => File.Move(_note, mine)); // only one of them can
+            // From here on it is ours, but another one that wanted to move it may still hold it open
+            var text = "";
+            Patiently(() => text = File.ReadAllText(mine));
+            Patiently(() => File.Delete(mine));
+            var left = long.TryParse(text, out var at) ? DateTimeOffset.FromUnixTimeMilliseconds(at) : default;
             var age = _time.GetUtcNow() - left;
             return age >= TimeSpan.Zero && age < Lifetime;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentOutOfRangeException) { return false; }
+    }
+
+    /// <summary>Two at the same moment, or a virus scanner, keep each other out for a blink. Gone means that somebody else has it.</summary>
+    private static void Patiently(Action action)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                && ex is not (FileNotFoundException or DirectoryNotFoundException) && attempt < 20)
+            {
+                Thread.Sleep(10);
+            }
+        }
     }
 }

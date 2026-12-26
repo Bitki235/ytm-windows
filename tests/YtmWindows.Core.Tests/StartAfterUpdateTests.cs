@@ -21,11 +21,15 @@ public sealed class StartAfterUpdateTests : IDisposable
     [Fact]
     public void A_note_opens_the_app_once()
     {
-        new StartAfterUpdate(_folder, _clock).Leave();
-        _clock.Now += TimeSpan.FromSeconds(5);
-        var results = Enumerable.Range(0, 8).AsParallel().WithDegreeOfParallelism(8).Select(_ => new StartAfterUpdate(_folder, _clock).Take()).ToList();
-        Assert.Single(results, taken => taken);
-        Assert.Empty(Directory.GetFiles(_folder));
+        // Many rounds, as they only get in each other's way when they come at the very same moment
+        for (var round = 0; round < 100; round++)
+        {
+            new StartAfterUpdate(_folder, _clock).Leave();
+            _clock.Now += TimeSpan.FromSeconds(5);
+            var results = Enumerable.Range(0, 8).AsParallel().WithDegreeOfParallelism(8).Select(_ => new StartAfterUpdate(_folder, _clock).Take()).ToList();
+            Assert.Single(results, taken => taken);
+            Assert.Empty(Directory.GetFiles(_folder));
+        }
     }
 
     [Fact]
