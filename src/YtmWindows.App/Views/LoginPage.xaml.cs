@@ -48,6 +48,7 @@ public sealed partial class LoginPage : Page
     {
         MessageBar.Message = text ?? "";
         MessageBar.Severity = severity;
+        MessageBar.ActionButton = null;
         MessageBar.IsOpen = !string.IsNullOrEmpty(text);
     }
 
@@ -61,7 +62,7 @@ public sealed partial class LoginPage : Page
             // The account of the last time must be gone first, or the browser would sign in with it by itself
             if (!await _browserSignOut.RunAsync())
             {
-                BackToWelcome(Loc.Get("Login.BrowserFailed"));
+                ShowBrowserProblem();
                 return;
             }
             if (!_webReady)
@@ -78,9 +79,31 @@ public sealed partial class LoginPage : Page
         catch (Exception ex)
         {
             Log.Error("Could not start WebView2", ex);
-            BackToWelcome(Loc.Get("Login.BrowserFailed"));
+            // It does not try again by itself, not even after WebView2 has been installed
+            WebHost.Children.Remove(Web);
+            Web = new WebView2();
+            Grid.SetRow(Web, 1);
+            WebHost.Children.Add(Web);
+            _webReady = false;
+            ShowBrowserProblem();
         }
     }
+
+    /// <summary>Windows 11 always has WebView2, a new installation of Windows 10 may not.</summary>
+    private void ShowBrowserProblem()
+    {
+        string? version = null;
+        try { version = CoreWebView2Environment.GetAvailableBrowserVersionString(); }
+        catch (Exception ex) { Log.Info($"WebView2 is missing: {ex.Message}"); }
+        var isMissing = string.IsNullOrEmpty(version);
+        BackToWelcome(Loc.Get(isMissing ? "Login.BrowserMissing" : "Login.BrowserFailed"));
+        MessageBar.ActionButton = isMissing
+            ? new HyperlinkButton { Content = Loc.Get("Login.GetBrowser"), NavigateUri = new Uri(WebView2Download) }
+            : null;
+    }
+
+    /// <summary>The small installer of Microsoft, which gets the version for this computer.</summary>
+    private const string WebView2Download = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
     private async void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {

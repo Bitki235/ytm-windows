@@ -140,6 +140,8 @@
   <data name="NewPlaylistTip.AutomationProperties.Name" xml:space="preserve"><value>Neue Playlist</value></data>
   <data name="PageLoading" xml:space="preserve"><value>Wird geladen</value></data>
   <data name="Login.BrowserFailed" xml:space="preserve"><value>Der Anmeldebrowser (WebView2) konnte nicht gestartet werden. Du kannst die Cookies auch unter „Erweitert“ einfügen.</value></data>
+  <data name="Login.BrowserMissing" xml:space="preserve"><value>Zum Anmelden fehlt auf diesem PC WebView2 von Microsoft. Installiere es und klicke dann noch einmal auf „Mit Google anmelden“.</value></data>
+  <data name="Login.GetBrowser" xml:space="preserve"><value>WebView2 laden</value></data>
   <data name="Login.Checking" xml:space="preserve"><value>Konto wird geprüft …</value></data>
   <data name="Login.NoSapisid" xml:space="preserve"><value>Im eingefügten Text fehlt das Cookie „SAPISID“.</value></data>
   <data name="Login.Rejected" xml:space="preserve"><value>Die Anmeldung wurde von YouTube Music nicht akzeptiert. Bitte versuche es erneut.</value></data>
