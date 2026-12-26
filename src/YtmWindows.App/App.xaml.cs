@@ -69,6 +69,7 @@ public partial class App : Application
         Loc.Apply(settings.UiLanguage);
         Designs.Load(settings.Design);
         MainWindow = new MainWindow();
+        Program.Instance.Listen(MainWindow.AnswerAsync);
         Services.GetRequiredService<RuntimeSetup>().Provided += () => MainWindow.DispatcherQueue.TryEnqueue(() =>
         {
             Services.GetRequiredService<PlaybackService>().RuntimeInstalled();

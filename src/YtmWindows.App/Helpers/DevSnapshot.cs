@@ -23,6 +23,8 @@ public static class DevSnapshot
     private static string? FilePath { get; } =
         DemoMode.IsOn && Environment.GetEnvironmentVariable("YTM_SNAPSHOT") is { Length: > 0 } path ? path == "-" ? path : Path.GetFullPath(path) : null;
 
+    public static bool IsOn => FilePath is not null;
+
     /// <summary>Shows a window; for pictures behind all others, so that nobody working at the computer notices it.</summary>
     public static void Show(Window window)
     {

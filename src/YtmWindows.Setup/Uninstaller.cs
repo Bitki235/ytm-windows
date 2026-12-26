@@ -36,6 +36,7 @@ internal static class Uninstaller
         {
             // Every app made with Velopack has an Update.exe that would uninstall it
             if (InstallTarget.Inspect(folder, Package.Id).State != TargetState.Installed) throw new InstallException(Texts.NothingToUninstall(folder));
+            Installer.CloseApp(folder);
             using var process = Installer.Start(Path.Combine(folder, "Update.exe"), $"--uninstall --silent --log \"{Installer.LogFile}\"");
             process.WaitForExit();
             if (process.ExitCode != 0 || InstallTarget.Inspect(folder, Package.Id).State == TargetState.Installed)

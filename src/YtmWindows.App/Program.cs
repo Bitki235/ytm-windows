@@ -3,6 +3,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Velopack;
 using Velopack.Locators;
+using YtmWindows.Core.Instances;
 using YtmWindows.Core.Updates;
 using YtmWindows.Setup;
 
@@ -17,6 +18,9 @@ public static class Program
     /// <summary>The app was started again by the updater, not by the user.</summary>
     public static bool Restarted { get; private set; }
 
+    /// <summary>Answers further starts of the app with this data folder; see <see cref="SingleInstance"/>.</summary>
+    public static SingleInstance Instance { get; private set; } = null!;
+
     [STAThread]
     private static void Main(string[] args)
     {
@@ -29,6 +33,10 @@ public static class Program
             .OnRestarted(_ => Restarted = true)
             .SetAutoApplyOnStartup(false) // shows a window of Velopack
             .Run();
+        // Before anything else touches the data folder, and before an update would pull the files away from the app that is running
+        using var instance = SingleInstance.Claim(App.DataDirectory, process => AllowSetForegroundWindow(process) || true);
+        if (instance is null) return;
+        Instance = instance;
         // Not twice in a row: if the update fails, the old version has to start
         if (!Restarted && VelopackUpdateClient.ApplyWaiting()) return;
 
@@ -40,6 +48,10 @@ public static class Program
             _ = new App();
         });
     }
+
+    /// <summary>The user has just started this process, so it may hand the right to come to the front on to the one that has the window.</summary>
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int process);
 
     [DllImport("kernel32.dll")]
     private static extern uint SetErrorMode(uint mode);

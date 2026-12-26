@@ -12,6 +12,7 @@ using YtmWindows.App.Views;
 using YtmWindows.Core;
 using YtmWindows.Core.Auth;
 using YtmWindows.Core.Demo;
+using YtmWindows.Core.Instances;
 using YtmWindows.Core.Models;
 using YtmWindows.Core.Settings;
 using YtmWindows.Core.Streams;
@@ -39,6 +40,8 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
+            _isClosed = true;
+            Program.Instance.StopAnswering(); // a start from now on waits until this one is gone
             // The dispatcher queue runs on after XAML is gone; a timer that then touches a control ends in a crash
             DevSnapshot.Stop();
             ShellPage.Current?.StopTimers();
@@ -47,13 +50,52 @@ public sealed partial class MainWindow : Window
             App.Services.GetRequiredService<Services.DiscordPresenceService>().Stop();
             App.Services.GetRequiredService<Services.PhoneRemoteService>().Stop();
             App.Services.GetRequiredService<PlaybackService>().Dispose();
-            App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
+            if (!_isReplaced) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
         };
         DevSnapshot.Start(this);
         // Previous/play/next in the window preview of the taskbar
         _taskbarButtons = new TaskbarButtons(Win32Interop.GetWindowFromWindowId(AppWindow.Id),
             App.Services.GetRequiredService<PlaybackService>());
     }
+
+    private bool _isClosed;
+    /// <summary>The installer is about to replace or remove the app; an update that installs itself now would get in its way.</summary>
+    private bool _isReplaced;
+
+    /// <summary>What a second start or the installer asks for, see <see cref="Program.Instance"/>. False once the app is closing.</summary>
+    public Task<bool> AnswerAsync(string request)
+    {
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var queued = DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isClosed)
+            {
+                done.SetResult(false);
+                return;
+            }
+            Log.Info($"Another process asks: {request}");
+            done.SetResult(true);
+            if (request == RunningApp.Quit)
+            {
+                _isReplaced = true;
+                Quit();
+            }
+            else BringToFront();
+        });
+        return queued ? done.Task : Task.FromResult(false);
+    }
+
+    /// <summary>Back to the user from wherever it is: minimized, behind other windows or while only the miniplayer is there.</summary>
+    public void BringToFront()
+    {
+        MiniPlayerWindow.CloseMini();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
+        DevSnapshot.Show(this);
+        if (!DevSnapshot.IsOn) Foreground.Take(this);
+    }
+
+    /// <summary>Ends the app.</summary>
+    public void Quit() => Close();
 
     /// <summary>While the miniplayer opens, the main window goes to the taskbar.</summary>
     public void MinimizeForMiniPlayer()

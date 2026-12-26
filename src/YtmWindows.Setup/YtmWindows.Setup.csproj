@@ -24,6 +24,10 @@
     <UnpackedBytes Condition="'$(UnpackedBytes)' == ''">0</UnpackedBytes>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Asks the app to end before its files are replaced or deleted -->
+    <Compile Include="..\YtmWindows.Core\Instances\RunningApp.cs" Link="RunningApp.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <AssemblyMetadata Include="PackId" Value="$(PackId)" />
     <AssemblyMetadata Include="PackTitle" Value="$(PackTitle)" />
     <AssemblyMetadata Include="UnpackedBytes" Value="$(UnpackedBytes)" />

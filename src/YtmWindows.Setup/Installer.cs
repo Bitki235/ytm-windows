@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
+using YtmWindows.Core.Instances;
 
 namespace YtmWindows.Setup;
 
@@ -46,6 +47,7 @@ internal static class Installer
         {
             const double unpacked = 0.12, installed = 0.97;
             var setup = await ExtractAsync(temp, new Progress<double>(p => progress.Report(p * unpacked)));
+            await Task.Run(() => CloseApp(target.Folder));
             var started = DateTime.UtcNow;
             using var process = Start(setup, $"--silent --installto \"{target.Folder}\" --log \"{LogFile}\"");
             var exited = Task.Run(process.WaitForExit);
@@ -71,12 +73,40 @@ internal static class Installer
         var temp = Path.Combine(Path.GetTempPath(), $"{Package.Id}-setup-{Guid.NewGuid():N}");
         try
         {
-            using var process = Start(ExtractAsync(temp, null).GetAwaiter().GetResult(), arguments);
+            var setup = ExtractAsync(temp, null).GetAwaiter().GetResult();
+            if (FindTarget() is { State: TargetState.Installed } before) CloseApp(before.Folder);
+            using var process = Start(setup, arguments);
             process.WaitForExit();
             if (FindTarget() is { State: TargetState.Installed } target) UninstallEntry.Register(target.Folder, Package.Id);
             return process.ExitCode;
         }
         finally { Delete(temp); }
+    }
+
+    /// <summary>
+    /// Velopack kills an app that is running, also one that only sits in the notification area. Asked first, it saves what it has
+    /// to and takes its symbol away. Versions before 0.9 do not answer.
+    /// </summary>
+    public static void CloseApp(string folder)
+    {
+        if (!RunningApp.IsThere(Uninstaller.DataFolder)) return;
+        Process? app = null;
+        try
+        {
+            if (RunningApp.Ask(Uninstaller.DataFolder, RunningApp.Quit, TimeSpan.FromSeconds(3), IsFromHere)) app?.WaitForExit(10_000);
+        }
+        finally { app?.Dispose(); }
+
+        // The portable version has the same data, but nobody wants to replace or remove it
+        bool IsFromHere(int id)
+        {
+            try
+            {
+                app = Process.GetProcessById(id);
+                return app.MainModule.FileName.StartsWith(Path.GetFullPath(folder).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
+        }
     }
 
     public static void StartApp(string folder)
