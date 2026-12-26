@@ -68,9 +68,12 @@ public sealed class TaskbarButtons : IDisposable
             _taskbar.ThumbBarAddButtons(_hwnd, (uint)buttons.Length, buttons);
             _added = true;
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException)
+        // Whatever it is: without the Explorer, for example after it has crashed, Windows answers "not implemented", and the app has to
+        // open all the same. Once there is a taskbar, TaskbarButtonCreated comes
+        catch (Exception ex)
         {
-            Log.Error("Could not add taskbar buttons", ex);
+            _taskbar = null;
+            Log.Info($"No taskbar buttons for now: {ex.Message}");
         }
     }
 
@@ -81,7 +84,7 @@ public sealed class TaskbarButtons : IDisposable
     {
         if (!_added || _taskbar is null) return;
         try { _taskbar.ThumbBarUpdateButtons(_hwnd, 3, Buttons()); }
-        catch (COMException ex) { Log.Error("Could not update taskbar buttons", ex); }
+        catch (Exception ex) { Log.Info($"Could not update taskbar buttons: {ex.Message}"); }
     }
 
     private THUMBBUTTON[] Buttons()
