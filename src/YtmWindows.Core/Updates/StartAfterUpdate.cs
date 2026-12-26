@@ -29,7 +29,19 @@ public sealed class StartAfterUpdate(string dataFolder, TimeProvider? time = nul
         var mine = $"{_note}-{Guid.NewGuid():N}";
         try
         {
-            File.Move(_note, mine); // fails for the second one
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.Move(_note, mine); // only one of them can
+                    break;
+                }
+                // Two at the same moment, or a virus scanner, keep each other out for a blink. Gone means that somebody else has it
+                catch (IOException ex) when (ex is not (FileNotFoundException or DirectoryNotFoundException) && attempt < 20)
+                {
+                    Thread.Sleep(10);
+                }
+            }
             var left = long.TryParse(File.ReadAllText(mine), out var at) ? DateTimeOffset.FromUnixTimeMilliseconds(at) : default;
             File.Delete(mine);
             var age = _time.GetUtcNow() - left;
