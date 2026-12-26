@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The volume set for the app in the volume mixer of Windows was back at 100 % after every start.
 - Opening the app right after closing it no longer comes to nothing while an update is being installed. It opens as soon as the update
   is done.
 - The first download of yt-dlp no longer breaks off after 30 seconds on slow connections. It only gives up when no data arrives for

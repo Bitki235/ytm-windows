@@ -76,6 +76,8 @@ public sealed record AppSettings
     public bool? PrefetchHome { get; init; }
     /// <summary>What the player gets, in percent of the full amplitude. The slider stands elsewhere, see <see cref="VolumeCurve"/>.</summary>
     public double Volume { get; init; } = 80;
+    /// <summary>Volume of the app in the mixer of Windows (0 to 1), see <see cref="Playback.MixerVolume"/>.</summary>
+    public double MixerVolume { get; init; } = 1;
     /// <summary>The miniplayer stays above other windows.</summary>
     public bool MiniPlayerOnTop { get; init; } = true;
     /// <summary>Closing the window hides it and leaves the app in the notification area. Off by default: closing closes.</summary>
@@ -112,6 +114,7 @@ public sealed record AppSettings
         PhoneName = CleanName(PhoneName),
         UiLanguage = UiLanguage is { Length: >= 2 and <= 12 } u && u.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') ? u : null,
         Volume = double.IsFinite(Volume) ? Math.Clamp(Volume, 0, 100) : 80,
+        MixerVolume = double.IsFinite(MixerVolume) ? Math.Clamp(MixerVolume, 0, 1) : 1,
     };
 
     /// <summary>One line without odd characters, as it also goes into the answer to the search of the phone.</summary>
