@@ -16,6 +16,8 @@ internal static class Package
     public static string Version { get; } =
         Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion.Split('+')[0];
 
+    public const string PrivacyPage = "https://github.com/thiomains/ytm-windows/blob/main/PRIVACY.md";
+
     /// <summary>Size of the installed files, to show how far the installation is.</summary>
     public static long UnpackedBytes => long.Parse(Metadata["UnpackedBytes"]);
 

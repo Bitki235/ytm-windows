@@ -23,6 +23,7 @@ internal static class Texts
     public static string Footer(string version, double megabytes) => Pick(
         $"Version {version}, {megabytes:N0} MB. No administrator rights needed.",
         $"Version {version}, {megabytes:N0} MB. Nur für dein Konto, ohne Administratorrechte.");
+    public static string Privacy => Pick("Privacy: what the app sends, and where", "Datenschutz: was die App wohin sendet");
 
     public static string UpdateTitle(string version) => Pick($"Update to {version}", $"Auf {version} aktualisieren");
     public static string UpdateIntro(string installed) => Pick(

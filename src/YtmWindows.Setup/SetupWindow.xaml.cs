@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -37,6 +38,7 @@ public partial class SetupWindow : Window
         // An update keeps what the user did with the shortcut
         DesktopBox.IsChecked = _installed is null || Installer.HasDesktopShortcut;
         FooterText.Text = Texts.Footer(Package.Version, Package.UnpackedBytes / 1e6);
+        PrivacyText.Text = Texts.Privacy;
         AutomationProperties.SetName(MinimizeButton, Texts.Minimize);
         AutomationProperties.SetName(CloseButton, Texts.Close);
         ShowFolder();
@@ -86,7 +88,7 @@ public partial class SetupWindow : Window
         ErrorText.Visibility = Visibility.Collapsed;
         ProgressPanel.Visibility = WindowLook.Visible(step == Step.Installing);
         Buttons.Visibility = WindowLook.Visible(step != Step.Installing);
-        FooterText.Visibility = WindowLook.Visible(step == Step.Start);
+        Footer.Visibility = WindowLook.Visible(step == Step.Start);
         CloseButton.IsEnabled = step != Step.Installing;
         TaskbarItemInfo.ProgressState = step switch
         {
@@ -178,6 +180,12 @@ public partial class SetupWindow : Window
         var duration = PictureBack.Background is null ? 0 : 700;
         WindowLook.FadeIn(PictureFront, duration);
         WindowLook.FadeIn(DesignLabel, duration);
+    }
+
+    private void Privacy_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(Package.PrivacyPage) { UseShellExecute = true })?.Dispose(); }
+        catch (Win32Exception) { } // no browser
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

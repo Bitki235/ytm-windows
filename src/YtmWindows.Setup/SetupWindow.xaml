@@ -65,7 +65,12 @@
       </StackPanel>
     </StackPanel>
 
-    <TextBlock x:Name="FooterText" Margin="48,0,0,26" FontSize="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Foreground="{StaticResource Tertiary}" />
+    <StackPanel x:Name="Footer" Margin="48,0,0,26" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+      <TextBlock x:Name="FooterText" FontSize="12" Foreground="{StaticResource Tertiary}" />
+      <TextBlock Margin="0,4,0,0" FontSize="12">
+        <Hyperlink x:Name="PrivacyLink" Foreground="{StaticResource Secondary}" Click="Privacy_Click"><Run x:Name="PrivacyText" /></Hyperlink>
+      </TextBlock>
+    </StackPanel>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
       <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}" Content="&#xE921;" Tag="#26FFFFFF" Click="Minimize_Click" />

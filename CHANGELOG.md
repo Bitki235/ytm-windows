@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   than a third of the processor time.
 - *Settings → Help and about → Report a problem* shows what a bug report needs: the versions and the end of the log, without names,
   folders, songs and addresses. It can be read and changed before it is copied. The app sends nothing.
+- [PRIVACY.md](https://github.com/thiomains/ytm-windows/blob/main/PRIVACY.md) lists what the app sends, where, and how to turn it off. The installer links to it.
 
 ### Changed
 
