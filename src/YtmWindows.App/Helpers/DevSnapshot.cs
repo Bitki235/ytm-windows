@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -12,7 +14,8 @@ namespace YtmWindows.App.Helpers;
 /// <summary>
 /// UI work without a screen: in demo mode, <c>YTM_SNAPSHOT=&lt;file.png&gt;</c> makes the app save its window
 /// content every two seconds, with open menus, flyouts and dialogs. It works while the display is off or the window is
-/// covered, where a screen capture only shows black. The window opens behind all others and never takes the focus.
+/// covered, where a screen capture only shows black. Nobody at the computer sees the windows: Windows draws them but does not
+/// put them on the screen, and they are neither on the taskbar nor in Alt+Tab nor do they take the focus.
 /// <c>YTM_SNAPSHOT=-</c> does only that: saving holds up the UI thread, which would show in films of animations.
 /// </summary>
 public static class DevSnapshot
@@ -25,7 +28,7 @@ public static class DevSnapshot
 
     public static bool IsOn => FilePath is not null;
 
-    /// <summary>Shows a window; for pictures behind all others, so that nobody working at the computer notices it.</summary>
+    /// <summary>Shows and activates a window; for pictures it stays out of sight.</summary>
     public static void Show(Window window)
     {
         if (FilePath is null)
@@ -33,9 +36,35 @@ public static class DevSnapshot
             window.Activate();
             return;
         }
-        window.AppWindow.MoveInZOrderAtBottom();
+        // XAML gives the focus to dialogs and menus, and Windows would then bring their window to the front, cloaked or not
+        if (_hook == 0) _hook = SetWindowsHookEx(WH_CBT, RefuseFocus, 0, GetCurrentThreadId());
+        // Before it is shown for the first time. What belongs to it, like open menus, is cloaked along with it
+        var cloak = 1;
+        var result = DwmSetWindowAttribute(Win32Interop.GetWindowFromWindowId(window.AppWindow.Id), DWMWA_CLOAK, ref cloak, sizeof(int));
+        if (_hook == 0 || result != 0)
+        {
+            Core.Log.Error($"The window cannot be kept out of sight and stays closed ({result:X8})");
+            return;
+        }
+        window.AppWindow.IsShownInSwitchers = false;
         window.AppWindow.Show(activateWindow: false);
+        window.AppWindow.MoveInZOrderAtBottom();
     }
+
+    private static nint _hook;
+    private static readonly HookProc RefuseFocus = (code, wParam, lParam) =>
+        code is HCBT_ACTIVATE or HCBT_SETFOCUS ? 1 : CallNextHookEx(0, code, wParam, lParam);
+
+    private delegate nint HookProc(int code, nint wParam, nint lParam);
+
+    private const int DWMWA_CLOAK = 13, WH_CBT = 5, HCBT_ACTIVATE = 5, HCBT_SETFOCUS = 9;
+
+    [DllImport("user32.dll")] private static extern nint SetWindowsHookEx(int kind, HookProc proc, nint module, uint thread);
+    [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hook, int code, nint wParam, nint lParam);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 
     public static void Start(Window window)
     {

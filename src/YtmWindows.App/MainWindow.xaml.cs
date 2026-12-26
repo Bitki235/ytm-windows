@@ -157,7 +157,7 @@ public sealed partial class MainWindow : Window
         _tray.Dismiss();
         MiniPlayerWindow.CloseMini();
         Unhide();
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore(!DevSnapshot.IsOn);
         DevSnapshot.Show(this);
         if (!DevSnapshot.IsOn) Foreground.Take(this);
     }
@@ -184,8 +184,8 @@ public sealed partial class MainWindow : Window
     public void RestoreFromMiniPlayer()
     {
         Unhide();
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
-        Activate();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore(!DevSnapshot.IsOn);
+        DevSnapshot.Show(this);
     }
 
     public double Scale => Content?.XamlRoot?.RasterizationScale ?? GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / 96.0;

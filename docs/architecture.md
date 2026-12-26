@@ -216,9 +216,9 @@ is a full disk, `blocked` a file that Windows does not start; without it there i
 right after the start: `settings`, `search`, `artist`, `album`, `onboarding`, `login` or an entry of the side bar.
 
 With `YTM_SNAPSHOT=<file.png>` as well, the app saves its window to that file every two seconds, with open menus and
-dialogs (`DevSnapshot`). The window opens behind all others and does not take the focus, and the pictures are complete
-while it is covered or the display is off. `YTM_SNAPSHOT=-` only keeps the window in the
-background: saving a picture holds up the UI thread, which would show in films of animations. `YTM_DEMO_STILL=1` behaves as if the
+dialogs (`DevSnapshot`). Nobody at the computer sees anything of it: the windows are cloaked, missing on the taskbar and in Alt+Tab, and
+do not take the focus. The pictures are complete all the same, also while the display is off. `YTM_SNAPSHOT=-` only keeps the
+windows out of sight: saving a picture holds up the UI thread, which would show in films of animations. `YTM_DEMO_STILL=1` behaves as if the
 animation effects of Windows were off.
 
 ## Look

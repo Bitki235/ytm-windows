@@ -43,7 +43,7 @@ public sealed class MiniPlayerWindow : Window
 
     public static void Open()
     {
-        if (_instance is not null) { _instance.Activate(); return; }
+        if (_instance is not null) { DevSnapshot.Show(_instance); return; }
         _instance = new MiniPlayerWindow();
         DevSnapshot.Show(_instance);
         App.MainWindow.MinimizeForMiniPlayer();
