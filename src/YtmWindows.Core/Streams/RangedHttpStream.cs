@@ -41,11 +41,17 @@ public sealed class RangedHttpStream : Stream
     public event Action? ConnectionLost;
 
     /// <summary>Where the bytes come from.</summary>
-    public sealed record Source(Uri Url, IReadOnlyDictionary<string, string>? Headers);
+    /// <param name="AvailableAt">See <see cref="StreamInfo.AvailableAt"/>.</param>
+    public sealed record Source(Uri Url, IReadOnlyDictionary<string, string>? Headers, DateTimeOffset? AvailableAt = null);
+
+    /// <summary>
+    /// Between two tries during the ads. YouTube releases the song a second or more before the time yt-dlp says, so it pays to ask.
+    /// </summary>
+    private static readonly TimeSpan AdPause = TimeSpan.FromMilliseconds(400);
 
     /// <param name="head">The beginning of the file if it was loaded before.</param>
     public RangedHttpStream(HttpClient http, Uri url, long length, IReadOnlyDictionary<string, string>? headers = null,
-        byte[]? head = null) : this(http, Task.FromResult(new Source(url, headers)), length, head) { }
+        byte[]? head = null, DateTimeOffset? availableAt = null) : this(http, Task.FromResult(new Source(url, headers, availableAt)), length, head) { }
 
     /// <summary>
     /// Plays <paramref name="head"/> while the URL is still being fetched. If that fails, reading past the head waits
@@ -168,6 +174,12 @@ public sealed class RangedHttpStream : Stream
             for (var attempt = 1; ; attempt++)
             {
                 try { return await RequestAsync(source, url, index, start, end).ConfigureAwait(false); }
+                catch (IOException) when (DateTimeOffset.UtcNow < source.AvailableAt)
+                {
+                    attempt = 0; // no failure yet
+                    await Task.Delay(AdPause, _disposeCts.Token).ConfigureAwait(false);
+                    continue;
+                }
                 // Freshly resolved URLs sometimes return 403 for a moment before they are valid
                 catch (IOException) when (attempt < 6) { }
                 catch (HttpRequestException) when (attempt < 6 || WaitsForConnection)

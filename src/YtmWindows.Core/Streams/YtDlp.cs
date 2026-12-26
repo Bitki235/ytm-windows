@@ -523,6 +523,8 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
             // Added by our plugin
             LoudnessDb = root.TryGetProperty("ytm_windows_lkfs", out var lkfs) && lkfs.ValueKind == JsonValueKind.Number
                 ? lkfs.GetDouble() - Loudness.TargetLkfs : null,
+            AvailableAt = root.TryGetProperty("available_at", out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetInt64(out var unix)
+                && unix > now.ToUnixTimeSeconds() ? DateTimeOffset.FromUnixTimeSeconds(unix) : null,
         };
     }
 

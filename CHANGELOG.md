@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *Sign out* also makes the sign-in browser forget your Google account, at once or, if the app is closed right after it, on the next start.
   Before, the next *Sign in* could get in without a password. A silent renewal that is just under way no longer signs in again either.
 - After signing in, YouTube Music no longer stays open unseen in the sign-in browser, which took memory until the app was closed.
+- Without Premium, YouTube releases a song only after the time its own player would show ads. The app now asks until then, however long it takes;
+  before, it gave up after about four seconds, and with longer ads it skipped the song.
 - After moving the window to a monitor with another scale, the search and the buttons in the title bar take clicks where they are, and the
   smallest size of the window fits that monitor. On small screens with a high scale the window no longer has to be larger than the screen.
 - The app also opens while there is no taskbar, for example right after the Explorer has crashed. Before, it stayed invisible.

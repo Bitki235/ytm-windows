@@ -104,6 +104,19 @@ public class StreamTests
         Assert.Equal(-1.08, info.LoudnessDb!.Value, 2); // the same as loudnessDb in the answer to music.youtube.com
     }
 
+    [Theory]
+    [InlineData(",\"available_at\":1700000006", 6)] // without Premium: after the ads
+    [InlineData(",\"available_at\":1699999990", null)] // over already
+    [InlineData("", null)]
+    public void Knows_when_youtube_releases_the_url(string field, int? seconds)
+    {
+        var now = DateTimeOffset.FromUnixTimeSeconds(1_700_000_000);
+
+        var info = YtDlpResolver.Parse("a", $$"""{"url":"https://x.googlevideo.com/videoplayback?clen=5"{{field}}}""", now);
+
+        Assert.Equal(seconds is { } s ? now.AddSeconds(s) : null, info.AvailableAt);
+    }
+
     [Fact]
     public async Task Cache_dedupes_and_refreshes_after_expiry()
     {

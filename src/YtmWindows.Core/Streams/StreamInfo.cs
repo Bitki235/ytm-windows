@@ -17,6 +17,12 @@ public sealed record StreamInfo(
     /// <summary>Loudness in dB (positive = louder than YouTube's reference), null if the run did not tell it.</summary>
     public double? LoudnessDb { get; init; }
 
+    /// <summary>
+    /// Without Premium, YouTube refuses the URL (403) until the ads would be over that its own player shows before the song.
+    /// Null if it is valid at once.
+    /// </summary>
+    public DateTimeOffset? AvailableAt { get; init; }
+
     public string MimeType => MimeTypeOf(Extension);
 
     public static string MimeTypeOf(string? extension) => extension switch

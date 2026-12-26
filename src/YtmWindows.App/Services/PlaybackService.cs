@@ -687,10 +687,11 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
                 _heads.Remove(track.VideoId);
                 head = null;
             }
+            if (info.AvailableAt - DateTimeOffset.UtcNow is { Ticks: > 0 } ads) Log.Info($"Without Premium, YouTube releases {track.VideoId} in {ads.TotalSeconds:0.0} s");
             // googlevideo rejects the range headers that the MediaPlayer sends with CreateFromUri.
             // That is why a stream of our own reads the data in blocks through the "range" parameter.
             var stream = info.ContentLength is { } length
-                ? new RangedHttpStream(_http, info.Url, length, info.PlayerHeaders, head?.Bytes) { WaitsForConnection = true } : null;
+                ? new RangedHttpStream(_http, info.Url, length, info.PlayerHeaders, head?.Bytes, info.AvailableAt) { WaitsForConnection = true } : null;
             if (!await StartAsync(stream, () => stream is null ? MediaSource.CreateFromUri(info.Url) : CreateSource(stream, info.Extension),
                 info.LoudnessDb)) return;
             PrefetchNext();
@@ -759,7 +760,7 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
     private static async Task<RangedHttpStream.Source> SourceFor(StreamHead head, Task<StreamInfo> resolving)
     {
         var info = await resolving.ConfigureAwait(false);
-        return info.FileId == head.FileId ? new(info.Url, info.PlayerHeaders) : throw new FileChangedException();
+        return info.FileId == head.FileId ? new(info.Url, info.PlayerHeaders, info.AvailableAt) : throw new FileChangedException();
     }
 
     /// <summary>Keeps the beginning of the playing song for the next time.</summary>

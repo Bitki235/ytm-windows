@@ -60,6 +60,25 @@ public sealed class VisibleSongPreloaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_premium_the_other_songs_do_not_wait_for_the_ads_of_the_first()
+    {
+        var release = _time.Now + TimeSpan.FromSeconds(8);
+        _resolver.OnBackground = id => Task.FromResult(FakeResolver.Info(id) with { AvailableAt = release });
+        Show("a", "b");
+
+        await _preloader.StepAsync();
+        await _preloader.StepAsync();
+        Assert.Equal(["a", "b"], _resolver.Background);
+        Assert.Empty(_server.Ranges);
+
+        Assert.Equal(release - _time.Now, await _preloader.StepAsync());
+        _time.Now = release;
+        await RunAsync();
+        Assert.Equal(2, _resolver.Background.Count);
+        Assert.True(_heads.Contains("a") && _heads.Contains("b"));
+    }
+
+    [Fact]
     public async Task Songs_that_scroll_past_cost_nothing()
     {
         _preloader.Show("a");

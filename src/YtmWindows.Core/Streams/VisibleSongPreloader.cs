@@ -122,7 +122,7 @@ public sealed class VisibleSongPreloader(StreamUrlCache streams, StreamHeads hea
             lock (_gate)
             {
                 // A song may have come into view since the step looked
-                if (Pending(level().Limits(), out _) is not null) continue;
+                if (Pending(level().Limits(), out _, out var later) is not null || later is not null) continue;
                 _running = false;
                 return;
             }
@@ -137,8 +137,8 @@ public sealed class VisibleSongPreloader(StreamUrlCache streams, StreamHeads hea
         StreamInfo? info;
         lock (_gate)
         {
-            song = Pending(limits, out info);
-            if (song is null) return null;
+            song = Pending(limits, out info, out var later);
+            if (song is null) return later;
             var visible = _time.GetUtcNow() - song.Since;
             var needed = song == _hovered ? MinHover : MinVisible;
             if (visible < needed) return needed - visible;
@@ -155,7 +155,8 @@ public sealed class VisibleSongPreloader(StreamUrlCache streams, StreamHeads hea
                 info = await streams.ResolveInBackgroundAsync(song.Id).ConfigureAwait(false);
                 _failures = 0;
             }
-            await heads.LoadAsync(info).ConfigureAwait(false);
+            // Without Premium it cannot be loaded yet; meanwhile the other songs get their URLs
+            if (!(info.AvailableAt > _time.GetUtcNow())) await heads.LoadAsync(info).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is StreamResolveException or HttpRequestException or IOException or OperationCanceledException)
         {
@@ -172,9 +173,11 @@ public sealed class VisibleSongPreloader(StreamUrlCache streams, StreamHeads hea
     }
 
     /// <summary>The next song that is not ready yet, with its URL if that is known. Call it inside the lock.</summary>
-    private Song? Pending(PreloadLimits limits, out StreamInfo? info)
+    /// <param name="later">If there is none: how long until YouTube releases the next one, see <see cref="StreamInfo.AvailableAt"/>.</param>
+    private Song? Pending(PreloadLimits limits, out StreamInfo? info, out TimeSpan? later)
     {
         info = null;
+        later = null;
         var songs = _visible.Values.OrderBy(s => s.Order).Take(limits.VisibleSongs);
         if (_hovered is not null && limits.VisibleSongs > 0) songs = songs.Prepend(_hovered);
         foreach (var song in songs)
@@ -182,7 +185,13 @@ public sealed class VisibleSongPreloader(StreamUrlCache streams, StreamHeads hea
             if (_failed.Contains(song.Id)) continue;
             if (heads.Contains(song.Id)) continue;
             info = streams.TryGet(song.Id);
-            if (info is null || StreamHeads.CanStore(info)) return song;
+            if (info is not null && !StreamHeads.CanStore(info)) continue;
+            if (info?.AvailableAt - _time.GetUtcNow() is { Ticks: > 0 } wait)
+            {
+                if (!(later < wait)) later = wait;
+                continue;
+            }
+            return song;
         }
         info = null;
         return null;

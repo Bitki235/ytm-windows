@@ -10,10 +10,17 @@ public class RangedHttpStreamTests
     private sealed class FakeGoogleVideo(byte[] data) : HttpMessageHandler
     {
         public readonly List<string> Ranges = [];
+        public DateTimeOffset? ReleasedAt { get; init; }
+        public int Refused { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             if (request.Headers.Range is not null) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            if (DateTimeOffset.UtcNow < ReleasedAt)
+            {
+                Refused++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            }
             var m = Regex.Match(request.RequestUri!.Query, @"range=(\d+)-(\d+)");
             if (!m.Success) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
             int a = int.Parse(m.Groups[1].Value), b = int.Parse(m.Groups[2].Value);
@@ -65,6 +72,21 @@ public class RangedHttpStreamTests
         stream.Seek(-5, SeekOrigin.End);
         Assert.Equal(5, stream.Read(buf, 0, 20));
         Assert.Equal(0, stream.Read(buf, 0, 20));
+    }
+
+    [Fact]
+    public async Task Keeps_asking_while_the_ads_would_run_and_starts_as_soon_as_it_may()
+    {
+        var data = Data(1000);
+        var release = DateTimeOffset.UtcNow.AddSeconds(5); // longer than the tries after an ordinary refusal
+        var google = new FakeGoogleVideo(data) { ReleasedAt = release };
+        using var stream = new RangedHttpStream(new HttpClient(google), new Uri("https://x.googlevideo.com/videoplayback?id=1"), data.Length,
+            availableAt: release.AddSeconds(20));
+
+        Assert.Equal(1000, await stream.ReadAsync(new byte[1000]));
+
+        Assert.True(google.Refused > 6);
+        Assert.InRange(DateTimeOffset.UtcNow, release, release.AddSeconds(5));
     }
 
     [Fact]
