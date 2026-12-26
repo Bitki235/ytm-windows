@@ -38,7 +38,8 @@ public sealed class SingleInstance : IDisposable
     /// just closing, or an update is about to replace it, this waits until it is gone.
     /// </summary>
     /// <param name="accepts">See <see cref="RunningApp.Ask"/>.</param>
-    public static SingleInstance? Claim(string dataFolder, Func<int, bool>? accepts = null, TimeSpan? patience = null)
+    /// <param name="waits">Called before it waits for one that closes.</param>
+    public static SingleInstance? Claim(string dataFolder, Func<int, bool>? accepts = null, TimeSpan? patience = null, Action? waits = null)
     {
         var name = RunningApp.NameFor(dataFolder);
         Mutex mutex;
@@ -54,6 +55,8 @@ public sealed class SingleInstance : IDisposable
                 mutex.Dispose();
                 return null;
             }
+            waits?.Invoke();
+            waits = null;
             if (Take(mutex, BetweenTries)) return new SingleInstance(name, mutex);
             if (Environment.TickCount64 < until) continue;
             mutex.Dispose();

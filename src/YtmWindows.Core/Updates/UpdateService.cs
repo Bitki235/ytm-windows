@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Velopack;
+using Velopack.Locators;
 using Velopack.Sources;
 
 namespace YtmWindows.Core.Updates;
@@ -16,7 +18,7 @@ public interface IUpdateClient
     /// <param name="arguments">For the new start.</param>
     void ApplyAndRestart(params string[] arguments);
 
-    /// <summary>Installs the downloaded release once the app has exited, without starting it again.</summary>
+    /// <summary>Installs the downloaded release once the app has exited. It only opens again if the user has asked for it meanwhile.</summary>
     void ApplyOnExit();
 }
 
@@ -67,6 +69,51 @@ public sealed class VelopackUpdateClient : IUpdateClient
         }
     }
 
+    /// <summary>The updater of this app is at work, or waits for the app to end.</summary>
+    public static bool IsInstalling
+    {
+        get
+        {
+            using var updater = FindUpdater();
+            return updater is not null;
+        }
+    }
+
+    /// <summary>
+    /// Waits while an update is being installed, which takes a few seconds. True if there was one. Most of the time the updater ends
+    /// this process on the way, as it runs from the folder that is replaced.
+    /// </summary>
+    /// <param name="waits">Called before it waits.</param>
+    public static bool WaitForInstallation(Action waits)
+    {
+        using var updater = FindUpdater();
+        if (updater is null) return false;
+        waits();
+        updater.WaitForExit(TimeSpan.FromMinutes(1));
+        return true;
+    }
+
+    private static Process? FindUpdater()
+    {
+        try
+        {
+            if (VelopackLocator.Current.RootAppDir is not { Length: > 0 } folder) return null; // not installed
+            var program = Path.Combine(folder, "Update.exe");
+            return Array.Find(Process.GetProcessesByName("Update"), p => string.Equals(PathOf(p), program, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not look for a running update", ex);
+            return null;
+        }
+
+        static string? PathOf(Process process)
+        {
+            try { return process.MainModule?.FileName; }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return null; } // gone, or of somebody else
+        }
+    }
+
     // Like ApplyUpdatesAndRestart, but without the progress window of Velopack: it takes about two seconds
     public void ApplyAndRestart(params string[] arguments)
     {
@@ -78,7 +125,7 @@ public sealed class VelopackUpdateClient : IUpdateClient
     public void ApplyOnExit()
     {
         if (_downloaded is not null)
-            _manager.WaitExitThenApplyUpdates(_downloaded.TargetFullRelease, silent: true, restart: false);
+            _manager.WaitExitThenApplyUpdates(_downloaded.TargetFullRelease, silent: true, restart: true, [StartAfterUpdate.Argument]);
     }
 }
 

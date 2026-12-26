@@ -41,7 +41,10 @@ public static class Program
             .SetAutoApplyOnStartup(false) // shows a window of Velopack
             .Run();
         // Before anything else touches the data folder, and before an update would pull the files away from the app that is running
-        using var instance = SingleInstance.Claim(App.DataDirectory, process => AllowSetForegroundWindow(process) || true);
+        var note = new StartAfterUpdate(App.DataDirectory);
+        // The updater looks whether somebody has opened the app while it worked. If not, it stays closed
+        if (Restarted && args.Contains(StartAfterUpdate.Argument) && !note.Take()) return;
+        using var instance = ClaimFolder(note);
         if (instance is null) return;
         Instance = instance;
         // Not twice in a row: if the update fails, the old version has to start
@@ -55,6 +58,33 @@ public static class Program
                 new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
             _ = new App();
         });
+    }
+
+    /// <summary>
+    /// Null: there is nothing left to do for this process. While an update is being installed, the updater may end it at any
+    /// moment, hence the note before every wait.
+    /// </summary>
+    private static SingleInstance? ClaimFolder(StartAfterUpdate note)
+    {
+        while (true)
+        {
+            // The app that the updater has started has the note, then
+            if (!Restarted && VelopackUpdateClient.WaitForInstallation(note.Leave) && !note.Take()) return null;
+            var waited = false;
+            var instance = SingleInstance.Claim(App.DataDirectory, process => AllowSetForegroundWindow(process) || true, waits: () =>
+            {
+                waited = true;
+                note.Leave();
+            });
+            if (instance is null || !waited) return instance;
+            // The one before has only just gone and may have left an update behind that begins now
+            if (!VelopackUpdateClient.IsInstalling)
+            {
+                note.Take();
+                return instance;
+            }
+            instance.Dispose();
+        }
     }
 
     /// <summary>The user has just started this process, so it may hand the right to come to the front on to the one that has the window.</summary>
