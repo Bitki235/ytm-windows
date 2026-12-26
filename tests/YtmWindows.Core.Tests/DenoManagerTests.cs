@@ -155,6 +155,7 @@ public sealed class DenoManagerTests : IDisposable
         Assert.Equal(arrives, used[0].Contains($"deno:{Exe}"));
         if (!arrives) _github.Gate.SetResult();
         await download;
+        await resolver.Afterwards; // the start for the next song opens the plugin in the folder
     }
 
     [Fact]

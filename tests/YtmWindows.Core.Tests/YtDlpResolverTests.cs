@@ -4,7 +4,7 @@ using YtmWindows.Core.Streams;
 
 namespace YtmWindows.Core.Tests;
 
-public sealed class YtDlpResolverTests : IDisposable
+public sealed class YtDlpResolverTests : IAsyncLifetime
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"ytm-test-{Guid.NewGuid():N}");
     private readonly ConcurrentQueue<FakeProcess> _started = new();
@@ -12,6 +12,7 @@ public sealed class YtDlpResolverTests : IDisposable
     private TimeSpan _workerIdle = TimeSpan.FromMinutes(1);
     private string _format = "best";
     private JsRuntimeStatus? _runtime;
+    private YtDlpResolver? _resolver;
 
     public YtDlpResolverTests()
     {
@@ -20,7 +21,14 @@ public sealed class YtDlpResolverTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "bin", "yt-dlp.lastcheck"), ""); // no update check
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        // The start for the next song looks at the plugin in the folder and may write it
+        if (_resolver is not null) await _resolver.Afterwards;
+        Directory.Delete(_dir, recursive: true);
+    }
 
     private string Temp => Path.Combine(_dir, "tmp");
 
@@ -33,7 +41,7 @@ public sealed class YtDlpResolverTests : IDisposable
             DetectJsRuntime = () => _runtime ?? (js is null ? JsRuntimeStatus.Missing
                 : new(JsRuntimeState.Ready, new(js, $@"C:\{js}\{js}.exe", null))),
         };
-        return new YtDlpResolver(manager, session, Temp, () => _format)
+        return _resolver = new YtDlpResolver(manager, session, Temp, () => _format)
         {
             MaxWorkerIdle = _workerIdle,
             WorkerLauncher = (_, args) =>
@@ -60,9 +68,8 @@ public sealed class YtDlpResolverTests : IDisposable
 
     private async Task WaitForSpareAsync()
     {
-        for (var i = 0; i < 200 && !_started.Any(p => p.Url is null && !p.Finished); i++) await Task.Delay(10);
+        await _resolver!.Afterwards;
         Assert.Single(_started, p => p.Url is null && !p.Finished);
-        await Task.Delay(20); // the resolver stores it right after the start
     }
 
     [Fact]
@@ -265,7 +272,7 @@ public sealed class YtDlpResolverTests : IDisposable
         var resolver = Create((_, url) => Ok(url));
         await resolver.WarmUpAsync();
         await resolver.ResolveAsync("a");
-        for (var i = 0; i < 200 && Directory.GetFiles(Temp).Length > 1; i++) await Task.Delay(10);
+        await resolver.Afterwards;
         Assert.Equal([recent], Directory.GetFiles(Temp));
     }
 

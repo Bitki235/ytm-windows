@@ -193,6 +193,7 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     private readonly Lock _gate = new();
     private Prepared? _spare;
     private bool _preparing;
+    private Task _afterwards = Task.CompletedTask;
     private int _fastFailures;
     private int _skipFast;
 
@@ -203,6 +204,12 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     /// <summary>Starts yt-dlp; tests put in their own.</summary>
     internal Func<string, IReadOnlyList<string>, IYtDlpProcess> Launcher { get; init; } = YtDlpProcess.Start;
     internal Func<string, IReadOnlyList<string>, IYtDlpProcess> WorkerLauncher { get; init; } = YtDlpWorker.Start;
+
+    /// <summary>
+    /// What goes on after songs were resolved: their processes end and one for the next song starts. Nobody waits for that
+    /// except tests, which look at the next process or delete the folder it writes to.
+    /// </summary>
+    internal Task Afterwards { get { lock (_gate) return _afterwards; } }
 
     private sealed record Attempt(string Name, string Host, bool Cookies, bool Fast, TimeSpan Timeout);
 
@@ -351,8 +358,9 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
         }
         finally
         {
-            _ = FinishAsync(run);
-            _ = Task.Run(() => Prepare(exe), CancellationToken.None); // for the next song; earlier it would slow down this one
+            var finish = FinishAsync(run);
+            var prepare = Task.Run(() => Prepare(exe), CancellationToken.None); // for the next song; earlier it would slow down this one
+            lock (_gate) _afterwards = Task.WhenAll(_afterwards, finish, prepare);
         }
     }
 
