@@ -2,6 +2,7 @@ using System.Net;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -210,11 +211,26 @@ public sealed partial class MainWindow : Window
         var w = Math.Min((int)(1360 * scale), area.Width);
         var h = Math.Min((int)(880 * scale), area.Height);
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
-        if (AppWindow.Presenter is OverlappedPresenter p)
+        LimitSize(scale);
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) =>
         {
-            p.PreferredMinimumWidth = (int)(960 * scale);
-            p.PreferredMinimumHeight = (int)(600 * scale);
-        }
+            if (Scale == _scale) return;
+            // On a monitor with another scale. The page keeps its size in its own units, so nothing else says that the pixels are others
+            LimitSize(Scale);
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (!IsClosed) SetPassthrough(_passthrough); });
+        };
+    }
+
+    private double _scale;
+
+    /// <summary>What the page needs, but never more than fits on the monitor: 960 × 600 is more than a small laptop has at 175 %.</summary>
+    private void LimitSize(double scale)
+    {
+        _scale = scale;
+        if (AppWindow.Presenter is not OverlappedPresenter p) return;
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        p.PreferredMinimumWidth = Math.Min((int)(960 * scale), area.Width);
+        p.PreferredMinimumHeight = Math.Min((int)(600 * scale), area.Height);
     }
 
     public Task StartAsync()
@@ -321,7 +337,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Areas within the title bar that should receive clicks (buttons, sliders).</summary>
-    public void SetPassthrough(FrameworkElement[] elements) => Passthrough.Set(AppWindow, Scale, elements);
+    public void SetPassthrough(FrameworkElement[] elements) => Passthrough.Set(AppWindow, Scale, _passthrough = elements);
+    private FrameworkElement[] _passthrough = [];
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);

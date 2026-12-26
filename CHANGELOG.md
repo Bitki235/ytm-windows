@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *Sign out* also makes the sign-in browser forget your Google account, at once or, if the app is closed right after it, on the next start.
   Before, the next *Sign in* could get in without a password. A silent renewal that is just under way no longer signs in again either.
 - After signing in, YouTube Music no longer stays open unseen in the sign-in browser, which took memory until the app was closed.
+- After moving the window to a monitor with another scale, the search and the buttons in the title bar take clicks where they are, and the
+  smallest size of the window fits that monitor. On small screens with a high scale the window no longer has to be larger than the screen.
 - The app also opens while there is no taskbar, for example right after the Explorer has crashed. Before, it stayed invisible.
 - On Windows 10 a liked or disliked song has a filled thumb again in *YouTube*, and *Not interested* a symbol instead of an empty box.
 - If WebView2 is missing, which can happen on a new Windows 10, the sign-in page says so and links to Microsoft's download.
