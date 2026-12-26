@@ -106,10 +106,31 @@ The app runs only once: starting it again brings the window that is already ther
 ### Windows SmartScreen warning
 
 The installer is not code-signed yet, so Windows will most likely stop it the first time with
-**"Windows protected your PC"**. Click **More info**, check that the app is `ytm-windows-win-x64-Setup.exe`
+**"Windows protected your PC"**. That does not mean that Windows has found something: it does not know the file and cannot say
+who made it. You can check that your download is the file from the release page. This shows its checksum:
+
+```powershell
+Get-FileHash .\ytm-windows-win-x64-Setup.exe
+```
+
+Compare it with the line for this file in `SHA256SUMS-win-x64.txt` on the
+[release page](https://github.com/thiomains/ytm-windows/releases/latest); upper and lower case do not matter. If it differs, delete
+the file and download it again. The same checksum means that the file has not changed on the way, no more than that: whether you
+trust the project is up to you. The source code and the
+[workflow that builds the releases](.github/workflows/release.yml) are public.
+
+If you want to go on, click **More info**, check that the app is `ytm-windows-win-x64-Setup.exe`
 and click **Run anyway**. This happens only once: updates install without a warning. With the portable
-zip the warning appears when you first start `YtmWindows.exe`. Signed builds are on the
-[roadmap](#roadmap).
+zip the warning appears when you first start `YtmWindows.exe`.
+
+On some PCs with Windows 11, [Smart App Control](https://support.microsoft.com/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)
+is on. It can block unsigned apps completely, without **Run anyway** and without an exception for a single app. The app does not
+run on such a PC for now. We do not recommend turning off the protection of your PC for it.
+
+### Code signing policy
+
+Signed releases are on the [roadmap](#roadmap). The [code signing policy](docs/code-signing.md) says what will be signed, by whom
+and who approves it.
 
 To uninstall, use **Settings → Apps → Installed apps** in Windows. A check box lets you delete your data in
 `%LOCALAPPDATA%\YtmWindows` (sign-in, settings, yt-dlp, Deno) as well; by default it is kept.
@@ -148,6 +169,8 @@ dotnet test tests/YtmWindows.Core.Tests
 ```
 
 ## Signing in and local data
+
+[PRIVACY.md](PRIVACY.md) lists what the app sends, where, and how to turn it off.
 
 You sign in with Google in an embedded WebView2 window, or paste a cookie header.
 Everything stays on your computer in `%LOCALAPPDATA%\YtmWindows`:

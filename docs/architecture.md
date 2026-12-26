@@ -142,6 +142,32 @@
   `--after-exit`: `Program.Main` opens it if there is a note, and otherwise ends it again before there is a window.
 - `YTM_UPDATE_SOURCE=<folder>` makes the updater read packages made by `vpk pack` from a local folder (see CONTRIBUTING.md).
 
+### Signing (not in use yet)
+
+The releases are not signed. This is where signing would go if the SignPath Foundation accepts the project
+([policy](code-signing.md)). SignPath takes files from a workflow run (`actions/upload-artifact`, then
+`signpath/github-action-submit-signing-request`), somebody approves the request by hand, and the signed files come back. So the
+order in `tools/pack.ps1` has to stop twice:
+
+1. Publish the app and build `Uninstall.exe`, as today. **Sign** `YtmWindows.exe`, `YtmWindows.dll`, `YtmWindows.Core.dll` and
+   `Uninstall.exe`. This has to come before `vpk pack`: the packages contain these files, and `releases.<channel>.json` contains the
+   checksums of the packages. With `-PublishDir`, the script builds `Uninstall.exe` again, which would replace the signed one.
+2. `vpk pack` makes the update packages and the portable zip from the signed files, then `Build-Window` puts the window around
+   Velopack's Setup.exe. **Sign** `ytm-windows-<runtime>-Setup.exe`. Nothing may be added to it afterwards.
+3. `release.yml` writes `SHA256SUMS-<runtime>.txt` only now, after the last signature.
+
+- Each stop is a request that somebody has to approve. If both architectures wait for each other and go into one request, a release
+  needs two approvals instead of four. That makes separate jobs out of the one in `release.yml`: publish, sign, pack, sign, release.
+  The default time limit of the action, 10 minutes, is short for an approval by hand.
+- SignPath checks the product name and version of every file. Ours all have `YTM for Windows` and the version with the commit
+  from `Directory.Build.props`; keep it that way.
+- Some files stay unsigned, because they are Velopack's and must not be signed in our name: `Velopack.dll`, `Update.exe`, the
+  small `YTM for Windows.exe` beside it that starts the app, and the Setup.exe inside of ours, which runs from the temp folder.
+  Smart App Control looks at every program, so it may still block these. `vpk pack --signTemplate` would sign them, one call for each
+  file; ask SignPath before that. Everything else in the package is signed by Microsoft or the .NET Foundation.
+- Try it with a test certificate of SignPath and a package of another name first (see *Releases* in
+  [CONTRIBUTING.md](../CONTRIBUTING.md#releases)): install, update from an unsigned version, uninstall.
+
 ## One instance, and the notification area
 
 - `SingleInstance` (Core) holds a mutex named after the data folder, claimed in `Program.Main` after the hooks of Velopack and before a
