@@ -5,10 +5,12 @@ using YtmWindows.Core.Instances;
 
 namespace YtmWindows.Setup;
 
-internal sealed class InstallException(string message, bool isAboutFolder = false) : Exception(message)
+/// <param name="code">See <see cref="Setup.ExitCode"/>.</param>
+internal sealed class InstallException(string message, int code = ExitCode.Failed) : Exception(message)
 {
+    public int Code { get; } = code;
     /// <summary>Another folder would help.</summary>
-    public bool IsAboutFolder { get; } = isAboutFolder;
+    public bool IsAboutFolder => Code is ExitCode.AccessDenied or ExitCode.DiskFull or ExitCode.FolderNotEmpty;
 }
 
 /// <summary>
@@ -19,7 +21,7 @@ internal static class Installer
 {
     private const long Reserve = 50_000_000; // what Velopack wants on top
 
-    public static string LogFile { get; } = Path.Combine(Path.GetTempPath(), Package.Id + "-setup.log");
+    public static string LogFile { get; private set; } = Path.Combine(Path.GetTempPath(), Package.Id + "-setup.log");
 
     private static string DesktopShortcut =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Package.Title + ".lnk");
@@ -34,53 +36,70 @@ internal static class Installer
         return InstallTarget.Default(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Package.Id);
     }
 
-    /// <param name="progress">From 0 to 1.</param>
-    public static async Task RunAsync(InstallTarget target, bool desktopShortcut, IProgress<double> progress)
+    /// <param name="progress">From 0 to 1. Null if nobody is watching.</param>
+    public static async Task RunAsync(InstallTarget target, bool desktopShortcut, IProgress<double>? progress)
     {
         // Looked at again: the choice may be a while ago
         if (!target.CanInstall || (target.State == TargetState.Free && InstallTarget.Inspect(target.Folder, Package.Id).State == TargetState.Foreign))
-            throw new InstallException(Texts.FolderNotEmpty(target.Folder), isAboutFolder: true);
+            throw new InstallException(Texts.FolderNotEmpty(target.Folder), ExitCode.FolderNotEmpty);
         await Task.Run(() => { CheckWritable(target.Folder); CheckSpace(target.Folder); });
 
         var temp = Path.Combine(Path.GetTempPath(), $"{Package.Id}-setup-{Guid.NewGuid():N}");
         try
         {
             const double unpacked = 0.12, installed = 0.97;
-            var setup = await ExtractAsync(temp, new Progress<double>(p => progress.Report(p * unpacked)));
+            var setup = await ExtractAsync(temp, progress is null ? null : new Progress<double>(p => progress.Report(p * unpacked)));
             await Task.Run(() => CloseApp(target.Folder));
             var started = DateTime.UtcNow;
             using var process = Start(setup, $"--silent --installto \"{target.Folder}\" --log \"{LogFile}\"");
             var exited = Task.Run(process.WaitForExit);
-            while (await Task.WhenAny(exited, Task.Delay(120)) != exited)
+            while (progress is not null && await Task.WhenAny(exited, Task.Delay(120)) != exited)
             {
                 var done = await Task.Run(() => InstalledShare(target.Folder, started));
                 progress.Report(unpacked + (done * (installed - unpacked)));
             }
+            await exited;
             var result = InstallTarget.Inspect(target.Folder, Package.Id);
             if (process.ExitCode != 0 || result.InstalledVersion != Package.Version) throw new InstallException(Texts.Failed(LastError()));
         }
         finally { Delete(temp); }
 
         // Velopack always makes one. It does not come back with an update: those leave shortcuts alone that are gone
-        if (!desktopShortcut) TryDelete(DesktopShortcut);
+        if (!desktopShortcut) await TryDeleteAsync(DesktopShortcut);
         UninstallEntry.Register(target.Folder, Package.Id);
-        progress.Report(1);
+        progress?.Report(1);
     }
 
-    /// <summary>For scripts and package managers: the same arguments as Velopack's Setup.exe, no window.</summary>
-    public static int RunSilently(string arguments)
+    /// <summary>
+    /// For scripts and package managers: the arguments of Velopack's Setup.exe and no window, but the same care as with one.
+    /// Returns an <see cref="ExitCode"/>.
+    /// </summary>
+    public static int RunSilently(string[] args)
     {
-        var temp = Path.Combine(Path.GetTempPath(), $"{Package.Id}-setup-{Guid.NewGuid():N}");
+        if (SilentInstall.Parse(args) is not { } wanted)
+        {
+            WriteError("Unknown or incomplete argument: " + string.Join(" ", args));
+            return ExitCode.InvalidArgument;
+        }
+        LogFile = wanted.Log ?? LogFile;
         try
         {
-            var setup = ExtractAsync(temp, null).GetAwaiter().GetResult();
-            if (FindTarget() is { State: TargetState.Installed } before) CloseApp(before.Folder);
-            using var process = Start(setup, arguments);
-            process.WaitForExit();
-            if (FindTarget() is { State: TargetState.Installed } target) UninstallEntry.Register(target.Folder, Package.Id);
-            return process.ExitCode;
+            var target = wanted.Target(FindTarget(), Package.Id);
+            // Like in the window: an update does not bring back a shortcut that the user has deleted
+            RunAsync(target, target.State != TargetState.Installed || HasDesktopShortcut, progress: null).GetAwaiter().GetResult();
+            return ExitCode.Success;
         }
-        finally { Delete(temp); }
+        catch (InstallException e)
+        {
+            WriteError(e.Message);
+            return e.Code;
+        }
+        // Without this, Windows would show a box about a program that has stopped working
+        catch (Exception e)
+        {
+            WriteError(e.ToString());
+            return ExitCode.Failed;
+        }
     }
 
     /// <summary>
@@ -161,7 +180,7 @@ internal static class Installer
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            throw new InstallException(Texts.FolderNotWritable(folder), isAboutFolder: true);
+            throw new InstallException(Texts.FolderNotWritable(folder), ExitCode.AccessDenied);
         }
         finally
         {
@@ -180,7 +199,14 @@ internal static class Installer
         long free;
         try { free = new DriveInfo(Path.GetPathRoot(folder)).AvailableFreeSpace; }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { return; } // a network share
-        if (free < needed) throw new InstallException(Texts.NoSpace(Path.GetPathRoot(folder), needed, free), isAboutFolder: true);
+        if (free < needed) throw new InstallException(Texts.NoSpace(Path.GetPathRoot(folder), needed, free), ExitCode.DiskFull);
+    }
+
+    /// <summary>Adds to what Velopack has written: without a window, the log is the only place to look.</summary>
+    private static void WriteError(string message)
+    {
+        try { File.AppendAllText(LogFile, $"[ERROR] {message}{Environment.NewLine}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     public static void ShowLog()
@@ -207,9 +233,18 @@ internal static class Installer
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // a virus scanner still has it open
     }
 
-    private static void TryDelete(string file)
+    /// <summary>More than one attempt: Windows and virus scanners look at a new shortcut and keep it open for a moment.</summary>
+    private static async Task TryDeleteAsync(string file)
     {
-        try { File.Delete(file); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(100);
+            try
+            {
+                File.Delete(file);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
     }
 }

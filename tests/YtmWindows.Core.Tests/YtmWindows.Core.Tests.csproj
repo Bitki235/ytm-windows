@@ -17,5 +17,6 @@
   <ItemGroup>
     <!-- The installer runs on the .NET Framework, so a test for .NET takes the file instead of the project -->
     <Compile Include="..\..\src\YtmWindows.Setup\InstallTarget.cs" Link="Setup\InstallTarget.cs" />
+    <Compile Include="..\..\src\YtmWindows.Setup\SilentInstall.cs" Link="Setup\SilentInstall.cs" />
   </ItemGroup>
 </Project>

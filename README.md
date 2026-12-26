@@ -88,7 +88,9 @@ installs it when you restart or quit the app. You can turn this off or check by 
 **Settings → Updates**.
 
 For scripts, `ytm-windows-win-x64-Setup.exe --silent` installs without a window, and `--installto <folder>` chooses
-the folder. Without the window nobody asks before that folder is replaced, so give it a new or empty one.
+the folder. It takes a new or empty folder or the one with the app in it; without `--installto` it updates the app where it is.
+The exit code is 0 if everything went well, 5 if the folder cannot be written to, 87 for a wrong argument, 112 if the disk is full,
+145 if the folder holds other files, and 1 for anything else. `--log <file>` says more.
 
 Prefer no installer? `ytm-windows-win-x64-Portable.zip` runs from any folder, but does not update
 itself.

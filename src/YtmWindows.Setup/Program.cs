@@ -29,8 +29,7 @@ internal static class Program
             Uninstaller.ContinueInCopy();
             return 0;
         }
-        if (args.Any(a => a is "--silent" or "-s"))
-            return Installer.RunSilently(string.Join(" ", args.Select(a => a.Contains(' ') ? $"\"{a.TrimEnd('\\')}\"" : a)));
+        if (SilentInstall.IsAskedFor(args)) return Installer.RunSilently(args);
 
         new Application().Run(new SetupWindow());
         return 0;
