@@ -65,6 +65,21 @@ public sealed class JsRuntimesTests : IDisposable
     }
 
     [Fact]
+    public void The_own_copy_only_fills_the_gap()
+    {
+        JsRuntimeStatus Both() => JsRuntimes.Detect(_folders, Path.Combine(_dir, "own"), (_, path) => _versions[path]);
+        var own = Install("own", "deno", "2.5.0");
+        _folders.Clear();
+        Assert.Equal(own, Both().Runtime!.Path);
+        var node = Install("node", "node", "18.20.4");
+        Assert.Equal(own, Both().Runtime!.Path);
+        _versions[node] = new(22, 18, 0);
+        Assert.Equal(node, Both().Runtime!.Path);
+        _versions[own] = _versions[node] = new(1, 0, 0); // then what the user has installed is worth a word
+        Assert.Equal((JsRuntimeState.Outdated, node), (Both().State, Both().Runtime!.Path));
+    }
+
+    [Fact]
     public void Text_for_the_details_has_no_path()
     {
         Install("a", "node", "18.20.4");

@@ -44,8 +44,18 @@ public static class JsRuntimes
 {
     private static readonly string[] Names = ["deno", "node"];
 
-    public static JsRuntimeStatus Detect() =>
-        DemoMode.IsOn ? DemoMode.JsRuntime : Detect(SearchFolders(), ReadVersion);
+    /// <param name="ownFolder">Where the app keeps its own copy (<see cref="DenoManager"/>).</param>
+    public static JsRuntimeStatus Detect(string ownFolder) =>
+        DemoMode.IsOn ? DemoMode.JsRuntime : Detect(SearchFolders(), ownFolder, ReadVersion);
+
+    /// <summary>What is installed on the PC comes first: its owner keeps it up to date.</summary>
+    internal static JsRuntimeStatus Detect(IReadOnlyList<string> folders, string ownFolder, Func<string, string, Version?> readVersion)
+    {
+        var installed = Detect(folders, readVersion);
+        if (installed.IsReady) return installed;
+        var own = Detect([ownFolder], readVersion);
+        return own.IsReady ? own : installed;
+    }
 
     /// <summary>Prefers Deno like yt-dlp, but a current Node.js comes before an outdated Deno.</summary>
     internal static JsRuntimeStatus Detect(IReadOnlyList<string> folders, Func<string, string, Version?> readVersion)

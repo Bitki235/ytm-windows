@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using YtmWindows.Core.Auth;
@@ -11,6 +11,8 @@ namespace YtmWindows.Core.Streams;
 public sealed class YtDlpManager(HttpClient http, string binDirectory)
 {
     private const string ReleaseBase = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
+    /// <summary>The x64 one would only run emulated on ARM64, on Windows 10 not at all.</summary>
+    private static string AssetName => RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "yt-dlp_arm64.exe" : "yt-dlp.exe";
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromDays(1);
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -20,7 +22,8 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
     private string StampPath => Path.Combine(binDirectory, "yt-dlp.lastcheck");
 
     /// <summary>Looks for the JavaScript runtime that yt-dlp needs for YouTube; tests put in their own.</summary>
-    internal Func<JsRuntimeStatus> DetectJsRuntime { get; init; } = JsRuntimes.Detect;
+    internal Func<JsRuntimeStatus> DetectJsRuntime { get; init; } = () => JsRuntimes.Detect(binDirectory);
+    internal DenoManager Deno { get; init; } = new(http, binDirectory);
     private JsRuntimeStatus? _jsRuntime;
     public JsRuntimeStatus JsRuntime => _jsRuntime ?? CheckJsRuntime();
 
@@ -30,6 +33,50 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
         var status = DetectJsRuntime();
         if (status != _jsRuntime) Log.Info($"JavaScript runtime: {status}");
         return _jsRuntime = status;
+    }
+
+    private readonly Lock _runtimeGate = new();
+    private Task<JsRuntimeStatus>? _runtimeDownload;
+
+    /// <summary>Progress of <see cref="ProvideJsRuntimeAsync"/>, not on the UI thread.</summary>
+    public event Action<DownloadProgress>? RuntimeProgress;
+
+    /// <summary>
+    /// Makes sure that there is a JavaScript runtime: if the PC has none, the app gets its own copy of Deno. Calls while
+    /// it is on the way wait for the same download. Throws if it fails.
+    /// </summary>
+    public Task<JsRuntimeStatus> ProvideJsRuntimeAsync()
+    {
+        lock (_runtimeGate)
+        {
+            if (_runtimeDownload is { IsCompleted: false } running) return running;
+            var status = CheckJsRuntime();
+            return status.IsReady ? Task.FromResult(status) : (_runtimeDownload = Task.Run(DownloadAsync));
+        }
+
+        async Task<JsRuntimeStatus> DownloadAsync()
+        {
+            Log.Info("Downloading Deno");
+            await Deno.DownloadAsync(new Reporter(p => RuntimeProgress?.Invoke(p))).ConfigureAwait(false);
+            var status = CheckJsRuntime();
+            return status.IsReady ? status : throw new StreamResolveException("Deno was downloaded but not found.");
+        }
+    }
+
+    /// <summary>For a song that is clicked while the runtime is on its way. A download that fails has its own notice.</summary>
+    internal async Task WaitForJsRuntimeAsync(TimeSpan limit, CancellationToken ct)
+    {
+        Task? running;
+        lock (_runtimeGate) running = _runtimeDownload is { IsCompleted: false } download ? download : null;
+        if (running is not null)
+            await Task.WhenAny(running, Task.Delay(limit, ct)).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>Unlike <see cref="Progress{T}"/> in order and without a thread of its own.</summary>
+    private sealed class Reporter(Action<DownloadProgress> report) : IProgress<DownloadProgress>
+    {
+        public void Report(DownloadProgress value) => report(value);
     }
 
     public event EventHandler<string>? Status;
@@ -61,8 +108,16 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
         File.WriteAllText(path, code);
     }
 
-    /// <summary>Runs "yt-dlp -U" at most once a day.</summary>
+    /// <summary>Runs "yt-dlp -U" at most once a day, and looks for a newer Deno if the app uses its own.</summary>
     public async Task UpdateIfDueAsync(CancellationToken ct = default)
+    {
+        await UpdateYtDlpIfDueAsync(ct).ConfigureAwait(false);
+        if (JsRuntime is not { IsReady: true, Runtime: { } js } || js.Path != Deno.ExePath) return;
+        await Deno.UpdateIfDueAsync(js.Version, ct).ConfigureAwait(false);
+        CheckJsRuntime();
+    }
+
+    private async Task UpdateYtDlpIfDueAsync(CancellationToken ct)
     {
         if (!File.Exists(ExePath)) return;
         if (File.Exists(StampPath) && DateTime.UtcNow - File.GetLastWriteTimeUtc(StampPath) < UpdateInterval) return;
@@ -79,23 +134,15 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
 
     private async Task DownloadAsync(CancellationToken ct)
     {
-        Directory.CreateDirectory(binDirectory);
         var sums = await http.GetStringAsync(ReleaseBase + "SHA2-256SUMS", ct).ConfigureAwait(false);
         var expected = sums.Split('\n')
             .Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            .FirstOrDefault(p => p.Length == 2 && p[1] == "yt-dlp.exe")?[0];
-        if (expected is null) throw new StreamResolveException("Checksum for yt-dlp.exe not found.");
+            .FirstOrDefault(p => p.Length == 2 && p[1] == AssetName)?[0];
+        if (expected is null) throw new StreamResolveException($"Checksum for {AssetName} not found.");
 
-        var bytes = await http.GetByteArrayAsync(ReleaseBase + "yt-dlp.exe", ct).ConfigureAwait(false);
-        var actual = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
-            throw new StreamResolveException("yt-dlp.exe: checksum mismatch, download discarded.");
-
-        var tmp = ExePath + ".download";
-        await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
-        File.Move(tmp, ExePath, overwrite: true);
+        await ReleaseFile.DownloadAsync(http, ReleaseBase + AssetName, expected, ExePath, ct: ct).ConfigureAwait(false);
         await File.WriteAllTextAsync(StampPath, DateTime.UtcNow.ToString("O"), ct).ConfigureAwait(false);
-        Log.Info($"Downloaded yt-dlp ({bytes.Length / 1024} KB)");
+        Log.Info($"Downloaded {AssetName} ({new FileInfo(ExePath).Length / 1024} KB)");
     }
 }
 
@@ -131,6 +178,9 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     private static readonly TimeSpan MaxSpareAge = TimeSpan.FromHours(12);
     /// <summary>The background process ends when there was nothing to do for this long.</summary>
     internal TimeSpan MaxWorkerIdle { get; init; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long a song waits for the app's own Deno, which is only downloaded once.</summary>
+    internal TimeSpan MaxRuntimeWait { get; init; } = TimeSpan.FromSeconds(30);
 
     private readonly Lock _gate = new();
     private Prepared? _spare;
@@ -176,7 +226,12 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     public async Task<StreamInfo> ResolveAsync(string videoId, CancellationToken ct = default)
     {
         var exe = await manager.EnsureAsync(ct).ConfigureAwait(false);
-        if (!manager.JsRuntime.IsReady) manager.CheckJsRuntime(); // the user may just have installed one
+        if (!manager.JsRuntime.IsReady)
+        {
+            // Nobody has to wait longer than that: most songs also play without a runtime, only not as well
+            await manager.WaitForJsRuntimeAsync(MaxRuntimeWait, ct).ConfigureAwait(false);
+            manager.CheckJsRuntime(); // the user may just have installed one
+        }
         var attempts = Attempts(countSong: true);
         var failures = new List<(string, bool, StreamResolveException)>();
         for (var i = 0; ; i++)
@@ -225,7 +280,7 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
             }
             finally
             {
-                if (worker.CookieFile is { } file) DeleteFile(file); // yt-dlp has read it, the next song gets a new one
+                if (worker.CookieFile is { } file) ReleaseFile.Delete(file); // yt-dlp has read it, the next song gets a new one
                 _ = EndIdleWorkerAsync(++_workerRuns);
             }
         }
@@ -303,7 +358,7 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
                 Directory.CreateDirectory(tempDirectory);
                 await File.WriteAllTextAsync(file, s.ToNetscapeFormat(), ct).ConfigureAwait(false);
             }
-            catch (IOException ex) when (IsDiskFull(ex))
+            catch (IOException ex) when (ReleaseFile.IsDiskFull(ex))
             {
                 throw new StreamResolveException("The cookies for yt-dlp could not be saved: the disk is full.", StreamProblem.NoSpace);
             }
@@ -314,9 +369,6 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
             throw new StreamResolveException(ErrorLine(r.StdErr) ?? $"yt-dlp exited with code {r.ExitCode}");
         return Parse(videoId, r.StdOut, DateTimeOffset.UtcNow);
     }
-
-    /// <summary>ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL.</summary>
-    internal static bool IsDiskFull(IOException ex) => ex.HResult is unchecked((int)0x80070027) or unchecked((int)0x80070070);
 
     /// <summary>Starts a process for the next song, unless a suitable one is already waiting.</summary>
     private void Prepare(string exe)
@@ -388,7 +440,7 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     {
         try { await run.Process.FinishAsync().ConfigureAwait(false); }
         catch (Exception ex) { Log.Error("yt-dlp did not end cleanly", ex); }
-        if (run.CookieFile is not null) DeleteFile(run.CookieFile);
+        if (run.CookieFile is not null) ReleaseFile.Delete(run.CookieFile);
     }
 
     /// <summary>
@@ -398,7 +450,7 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
     {
         if (!Directory.Exists(tempDirectory)) return;
         foreach (var file in Directory.EnumerateFiles(tempDirectory, "cookies-*.txt"))
-            if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromMinutes(5)) DeleteFile(file);
+            if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromMinutes(5)) ReleaseFile.Delete(file);
     }
 
     private string CacheRoot => Path.Combine(tempDirectory, "yt-dlp");
@@ -415,18 +467,12 @@ public sealed class YtDlpResolver(YtDlpManager manager, SessionService session, 
         var players = new DirectoryInfo(Path.Combine(current, "challenge-solver"));
         if (!players.Exists) return;
         foreach (var file in players.GetFiles().OrderByDescending(f => f.LastWriteTimeUtc).Skip(PlayersToKeep))
-            DeleteFile(file.FullName);
+            ReleaseFile.Delete(file.FullName);
     }
 
     private static void DeleteFolder(string path)
     {
         try { Directory.Delete(path, recursive: true); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
-
-    private static void DeleteFile(string path)
-    {
-        try { File.Delete(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
@@ -484,6 +530,13 @@ internal static class ProcessRunner
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
+        // Our own Deno keeps its files next to it, where they are deleted with the data of the app
+        var folder = Path.GetDirectoryName(exe) ?? "";
+        if (psi.ArgumentList.Contains($"deno:{Path.Combine(folder, "deno.exe")}"))
+        {
+            psi.Environment["DENO_DIR"] = Path.Combine(folder, "deno-cache");
+            psi.Environment["DENO_NO_UPDATE_CHECK"] = "1";
+        }
         return psi;
     }
 

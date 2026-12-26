@@ -200,7 +200,7 @@ public sealed class YtDlpResolverTests : IDisposable
     [InlineData(0x80070070, true)]
     [InlineData(0x80070020, false)] // used by another process
     public void A_full_disk_is_told_from_other_errors(uint code, bool full) =>
-        Assert.Equal(full, YtDlpResolver.IsDiskFull(new IOException("x", unchecked((int)code))));
+        Assert.Equal(full, ReleaseFile.IsDiskFull(new IOException("x", unchecked((int)code))));
 
     [Fact]
     public async Task Without_sign_in_the_runtime_is_not_blamed()
