@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Web.WebView2.Core;
 using YtmWindows.App.Helpers;
-using YtmWindows.App.ViewModels;
 using YtmWindows.Core;
 using YtmWindows.Core.Auth;
 
@@ -19,6 +18,7 @@ public sealed partial class LoginPage : Page
         "%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F";
 
     private readonly SessionService _session = App.Services.GetRequiredService<SessionService>();
+    private readonly BrowserSignOut _browserSignOut = App.Services.GetRequiredService<BrowserSignOut>();
     private readonly YouTubeMusicApi _api = App.Services.GetRequiredService<YouTubeMusicApi>();
     private bool _webReady;
     private bool _completing;
@@ -38,6 +38,12 @@ public sealed partial class LoginPage : Page
         ShowMessage(e.Parameter as string);
     }
 
+    /// <summary>Otherwise music.youtube.com stays open in there, unseen, and renews the cookies even after signing out.</summary>
+    protected override void OnNavigatedFrom(NavigationEventArgs e) => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (!App.MainWindow.IsClosed) Web.Close();
+    });
+
     private void ShowMessage(string? text, InfoBarSeverity severity = InfoBarSeverity.Warning)
     {
         MessageBar.Message = text ?? "";
@@ -52,6 +58,12 @@ public sealed partial class LoginPage : Page
         WebProgress.IsActive = true;
         try
         {
+            // The account of the last time must be gone first, or the browser would sign in with it by itself
+            if (!await _browserSignOut.RunAsync())
+            {
+                BackToWelcome(Loc.Get("Login.BrowserFailed"));
+                return;
+            }
             if (!_webReady)
             {
                 await Web.EnsureCoreWebView2Async();
@@ -60,11 +72,6 @@ public sealed partial class LoginPage : Page
                 Web.CoreWebView2.NavigationStarting += (_, _) => WebProgress.IsActive = true;
                 Web.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
                 _webReady = true;
-            }
-            if (ShellViewModel.ClearWebCookiesOnNextLogin)
-            {
-                Web.CoreWebView2.CookieManager.DeleteAllCookies();
-                ShellViewModel.ClearWebCookiesOnNextLogin = false;
             }
             Web.CoreWebView2.Navigate(LoginUrl);
         }

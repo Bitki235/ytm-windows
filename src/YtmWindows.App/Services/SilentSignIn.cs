@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,7 +9,7 @@ using YtmWindows.Core.Auth;
 namespace YtmWindows.App.Services;
 
 /// <summary>
-/// Renews the session without a sign-in screen: an invisible sign-in browser (same profile folder as the
+/// Works in the browser of the sign-in page without showing it. Renews the session without a sign-in screen: an invisible sign-in browser (same profile folder as the
 /// sign-in page) goes through the Google sign-in; if the Google account is still signed in there, it delivers fresh cookies.
 /// </summary>
 public static class SilentSignIn
@@ -29,42 +30,72 @@ public static class SilentSignIn
             c.IsSecure, c.IsHttpOnly)).ToList(),
     };
 
-    /// <summary>Runs on the UI thread; null if the Google account is no longer signed in in the browser.</summary>
-    public static Task<CookieSession?> RunAsync(DispatcherQueue ui, Func<Panel?> host)
-    {
-        var tcs = new TaskCompletionSource<CookieSession?>();
-        if (!ui.TryEnqueue(async () =>
-        {
-            try { tcs.SetResult(await RunOnUiAsync(host())); }
-            catch (Exception ex) { Log.Error("Silent sign-in failed", ex); tcs.SetResult(null); }
-        })) tcs.SetResult(null);
-        return tcs.Task;
-    }
+    /// <summary>The attempt that is going on; null as its result ends it.</summary>
+    private static TaskCompletionSource<CookieSession?>? _attempt;
 
-    private static async Task<CookieSession?> RunOnUiAsync(Panel? host)
+    /// <summary>Runs on the UI thread; null if the Google account is no longer signed in in the browser.</summary>
+    /// <param name="host">Where the browser goes; null once the window is closed.</param>
+    public static Task<CookieSession?> RunAsync(DispatcherQueue ui, Func<Panel?> host) => OnUiAsync(ui, async () =>
     {
-        if (host is null) return null;
-        var web = new WebView2 { Width = 2, Height = 2, Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        host.Children.Add(web);
-        try
+        // Never with an account the user has signed out of
+        if (App.Services.GetRequiredService<BrowserSignOut>().IsPending) return null;
+        var done = _attempt = new TaskCompletionSource<CookieSession?>();
+        return await WithBrowserAsync(host, async browser =>
         {
-            await web.EnsureCoreWebView2Async();
-            var done = new TaskCompletionSource<CookieSession?>();
-            web.CoreWebView2.NavigationCompleted += async (sender, _) =>
+            if (done.Task.IsCompleted) return null; // signed out meanwhile
+            browser.NavigationCompleted += async (sender, _) =>
             {
                 if (!Uri.TryCreate(sender.Source, UriKind.Absolute, out var uri)
                     || !uri.Host.Equals("music.youtube.com", StringComparison.OrdinalIgnoreCase)) return;
                 var session = ToSession(await sender.CookieManager.GetCookiesAsync("https://music.youtube.com"));
                 if (session.HasAuthCookies) done.TrySetResult(session);
             };
-            web.CoreWebView2.Navigate(LoginUrl);
+            browser.Navigate(LoginUrl);
             var finished = await Task.WhenAny(done.Task, Task.Delay(Timeout));
             return finished == done.Task ? done.Task.Result : null;
+        });
+    });
+
+    /// <summary>Deletes cookies, cache and everything else the browser has stored, see <see cref="BrowserSignOut"/>.</summary>
+    public static Task ForgetAsync(DispatcherQueue ui, Func<Panel?> host) => OnUiAsync(ui, async () =>
+    {
+        _attempt?.TrySetResult(null);
+        return await WithBrowserAsync(host, async browser =>
+        {
+            await browser.Profile.ClearBrowsingDataAsync();
+            return true;
+        });
+    });
+
+    private static Task<T> OnUiAsync<T>(DispatcherQueue ui, Func<Task<T>> work)
+    {
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!ui.TryEnqueue(async () =>
+        {
+            try { tcs.SetResult(await work()); }
+            catch (Exception ex) { tcs.SetException(ex); }
+        })) tcs.SetException(new InvalidOperationException("The app is closing."));
+        return tcs.Task;
+    }
+
+    private static async Task<T> WithBrowserAsync<T>(Func<Panel?> host, Func<CoreWebView2, Task<T>> work)
+    {
+        var panel = host() ?? throw new InvalidOperationException("The app is closing.");
+        var web = new WebView2 { Width = 2, Height = 2, Opacity = 0, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        panel.Children.Add(web);
+        try
+        {
+            await web.EnsureCoreWebView2Async();
+            // Null instead of an exception if the browser does not start or the window has been closed meanwhile
+            return await work(web.CoreWebView2 ?? throw new InvalidOperationException("The browser did not start."));
         }
         finally
         {
-            host.Children.Remove(web);
-            web.Close();
+            if (host() is not null) // once the window is closed, touching a control ends the app
+            {
+                panel.Children.Remove(web);
+                web.Close();
+            }
         }
     }
 }

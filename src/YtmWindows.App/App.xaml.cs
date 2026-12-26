@@ -108,6 +108,7 @@ public partial class App : Application
         s.AddSingleton<ISessionStore>(_ => DemoMode.IsOn ? new DemoSessionStore()
             : new DpapiSessionStore(Path.Combine(DataDirectory, "session.bin")));
         s.AddSingleton<SessionService>();
+        s.AddSingleton<BrowserSignOut>();
         s.AddSingleton(sp =>
         {
             var settings = sp.GetRequiredService<SettingsStore>();

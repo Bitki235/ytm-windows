@@ -37,8 +37,8 @@ you read it, copy it and decide where it goes.
 
 ## Deleting your data
 
-- *Sign out* deletes the session of the app. The browser used for signing in may still remember your Google account until you
-  delete the folder `%LOCALAPPDATA%\YtmWindows\WebView2` while the app is closed.
+- *Sign out* deletes the session of the app and everything the browser used for signing in has stored, including your Google account.
+  If you close the app right after it, the browser part follows on the next start.
 - When you uninstall the app under *Settings → Apps → Installed apps*, a check box deletes everything in
   `%LOCALAPPDATA%\YtmWindows`. If you uninstall without a window, for example with winget, the folder stays and you can delete it yourself.
 - What Google has stored about your account is under [myactivity.google.com](https://myactivity.google.com/).

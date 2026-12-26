@@ -45,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connection instead of staying empty.
 - The volume set for the app in the volume mixer of Windows was back at 100 % after every start. It is now kept, also for other output
   devices. What Windows lowers during a call is not taken for a change of yours.
+- *Sign out* also makes the sign-in browser forget your Google account, at once or, if the app is closed right after it, on the next start.
+  Before, the next *Sign in* could get in without a password. A silent renewal that is just under way no longer signs in again either.
+- After signing in, YouTube Music no longer stays open unseen in the sign-in browser, which took memory until the app was closed.
 - Opening the app right after closing it no longer comes to nothing while an update is being installed. It opens as soon as the update
   is done.
 - The first download of yt-dlp no longer breaks off after 30 seconds on slow connections. It only gives up when no data arrives for

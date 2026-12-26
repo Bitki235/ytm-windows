@@ -49,4 +49,44 @@ public class SessionRefreshTests
 
         Assert.Equal(1, refreshed);
     }
+
+    [Fact]
+    public async Task Signing_out_during_a_silent_renewal_stays_signed_out()
+    {
+        var store = new MemoryStore();
+        var session = new SessionService(store);
+        session.SignIn(WithAuth());
+        var browser = new TaskCompletionSource<CookieSession?>();
+        session.Refresher = () => browser.Task;
+        var renewal = session.TryRefreshAsync();
+
+        session.SignOut();
+        browser.SetResult(WithAuth());
+
+        Assert.False(await renewal);
+        Assert.Null(session.Current);
+        Assert.Null(store.Saved);
+    }
+
+    [Fact]
+    public async Task Nothing_is_renewed_silently_after_signing_out()
+    {
+        var session = new SessionService(new MemoryStore());
+        session.SignIn(WithAuth());
+        var asked = 0;
+        session.Refresher = () => { asked++; return Task.FromResult<CookieSession?>(WithAuth()); };
+
+        session.SignOut();
+
+        Assert.False(await session.TryRefreshAsync());
+        Assert.Equal(0, asked);
+    }
+
+    private sealed class MemoryStore : ISessionStore
+    {
+        public CookieSession? Saved;
+        public CookieSession? Load() => Saved;
+        public void Save(CookieSession session) => Saved = session;
+        public void Delete() => Saved = null;
+    }
 }

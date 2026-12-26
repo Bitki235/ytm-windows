@@ -270,7 +270,7 @@ public sealed partial class TrackItemViewModel(Track track, int number) : HoverV
     public bool LikeMarkVisible => IsLiked && !ActionsVisible;
 }
 
-public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService session) : ObservableObject
+public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService session, BrowserSignOut browser) : ObservableObject
 {
     public ObservableCollection<LibraryItem> Playlists { get; } = [];
 
@@ -279,9 +279,6 @@ public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService s
 
     public string AccountName => Account?.Name ?? "Offline";
     public string AccountHandle => Account?.Handle ?? "";
-
-    /// <summary>After signing out, delete the WebView cookies at the next login.</summary>
-    public static bool ClearWebCookiesOnNextLogin { get; set; }
 
     partial void OnAccountChanged(Account? value)
     {
@@ -376,10 +373,11 @@ public sealed partial class ShellViewModel(YouTubeMusicApi api, SessionService s
     [RelayCommand]
     private void SignOut()
     {
-        ClearWebCookiesOnNextLogin = true;
+        browser.Request();
         Account = null;
         Playlists.Clear();
         session.SignOut();
+        _ = browser.RunAsync();
     }
 }
 

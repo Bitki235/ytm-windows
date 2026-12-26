@@ -77,6 +77,15 @@
 - `YTM_DEMO_NET=<file>` plays a bad network in demo mode, see `DemoNet`: write `off`, `hang`, `403`, a number of kilobytes per second or `ok`
   into the file while the app runs. Replace `silence.wav` by a longer or finer one to have more to load.
 
+## Signing out
+
+The browser of the sign-in page keeps the Google account; that is what `SilentSignIn` renews the session with. Signing out therefore has two parts:
+`SessionService.SignOut` deletes the session, and `BrowserSignOut` has the browser delete everything (`ClearBrowsingDataAsync` in an invisible
+WebView2). The second part can fail, for example when the app is closed at once, so the wish is written to the settings first
+(`ForgetBrowser`). It is made up for on the next start or before the next sign-in, and as long as it is open `SilentSignIn` does nothing.
+A renewal that is under way while the user signs out is dropped. `LoginPage` closes its WebView2 when it is left, otherwise
+music.youtube.com would go on in there and renew the cookies.
+
 ## Volume
 
 - The volume slider sets `MediaPlayer.Volume`; the mixer of Windows has a volume of its own for the app, and both are multiplied.

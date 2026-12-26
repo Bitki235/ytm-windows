@@ -99,6 +99,8 @@ public sealed record AppSettings
     public bool SidebarCollapsed { get; init; }
     /// <summary>The questions of the first start are still open. Set by the app itself, so an existing user never sees them.</summary>
     public bool Onboarding { get; init; }
+    /// <summary>The user has signed out, but the sign-in browser still knows the account; see <see cref="Auth.BrowserSignOut"/>.</summary>
+    public bool ForgetBrowser { get; init; }
 
     /// <summary>Resets invalid values (e.g. from a file edited by hand) to the default.</summary>
     public AppSettings Sanitized() => this with

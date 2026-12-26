@@ -25,6 +25,7 @@ namespace YtmWindows.App;
 public sealed partial class MainWindow : Window
 {
     private readonly SessionService _session = App.Services.GetRequiredService<SessionService>();
+    private readonly BrowserSignOut _browserSignOut = App.Services.GetRequiredService<BrowserSignOut>();
     private readonly TaskbarButtons _taskbarButtons;
     private readonly Tray _tray;
     private readonly WindowMessages _messages;
@@ -36,7 +37,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ConfigureWindow();
         FocusFrame.Attach(Root);
-        _session.Refresher = () => Services.SilentSignIn.RunAsync(DispatcherQueue, () => Root);
+        _session.Refresher = () => Services.SilentSignIn.RunAsync(DispatcherQueue, () => IsClosed ? null : Root);
+        _browserSignOut.Clear = () => Services.SilentSignIn.ForgetAsync(DispatcherQueue, () => IsClosed ? null : Root);
         _session.SignedOut += (_, _) => DispatcherQueue.TryEnqueue(() =>
         {
             MiniPlayerWindow.CloseMini();
@@ -240,6 +242,7 @@ public sealed partial class MainWindow : Window
 
     private async Task OpenAsync()
     {
+        _ = _browserSignOut.RunAsync(); // left over if the app was closed right after signing out
         if (DemoMode.Page == "login")
         {
             ShowLogin();

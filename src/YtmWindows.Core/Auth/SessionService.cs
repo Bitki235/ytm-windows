@@ -58,6 +58,8 @@ public sealed class SessionService(ISessionStore store)
     public Func<Task<CookieSession?>>? Refresher { get; set; }
 
     private Task<bool>? _refreshing;
+    /// <summary>Goes up with every sign-out, so that an attempt from before it does not sign in again.</summary>
+    private int _signOuts;
     private DateTimeOffset _lastFailure = DateTimeOffset.MinValue;
 
     /// <summary>
@@ -68,20 +70,25 @@ public sealed class SessionService(ISessionStore store)
     {
         lock (_gate)
         {
+            if (Current is null) return Task.FromResult(false); // signed out: only the user signs in again
             if (_refreshing is { } running) return running;
             if (Refresher is not { } refresher || DateTimeOffset.UtcNow - _lastFailure < TimeSpan.FromMinutes(1)) return Task.FromResult(false);
-            return _refreshing = RunAsync(refresher);
+            return _refreshing = RunAsync(refresher, _signOuts);
         }
     }
 
-    private async Task<bool> RunAsync(Func<Task<CookieSession?>> refresher)
+    private async Task<bool> RunAsync(Func<Task<CookieSession?>> refresher, int signOuts)
     {
         await Task.Yield(); // _refreshing is set before the attempt ends
         try
         {
             if (await refresher().ConfigureAwait(false) is { HasAuthCookies: true } fresh)
             {
-                SignIn(fresh);
+                lock (_gate)
+                {
+                    if (signOuts != _signOuts) return false;
+                    SignIn(fresh);
+                }
                 return true;
             }
         }
@@ -98,14 +105,21 @@ public sealed class SessionService(ISessionStore store)
 
     public void SignIn(CookieSession session)
     {
-        Current = session;
-        store.Save(session);
+        lock (_gate)
+        {
+            Current = session;
+            store.Save(session);
+        }
     }
 
     public void SignOut(bool notify = true)
     {
-        Current = null;
-        store.Delete();
+        lock (_gate) // an answer that is just coming in would save its cookies again
+        {
+            _signOuts++;
+            Current = null;
+            store.Delete();
+        }
         if (notify) SignedOut?.Invoke(this, EventArgs.Empty);
     }
 
