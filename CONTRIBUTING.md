@@ -106,9 +106,11 @@ Versions follow [Semantic Versioning 2.0](https://semver.org/). User-visible cha
 
 Maintainers release like this:
 
-1. Set `<Version>` in `Directory.Build.props`, and move the `[Unreleased]` entries in `CHANGELOG.md` to a new version section with the date.
-2. Commit (`chore: release x.y.z`) and push to `main`.
-3. Tag and push: `git tag -a vx.y.z -m "vx.y.z"` and `git push origin vx.y.z`.
+1. Look at the last run of [Other systems](https://github.com/thiomains/ytm-windows/actions/workflows/systems.yml) on `main`: it installs, starts and
+   uninstalls both packages, on ARM64 too, and keeps pictures. To run it for a branch, push the branch as `try/<name>`.
+2. Set `<Version>` in `Directory.Build.props`, and move the `[Unreleased]` entries in `CHANGELOG.md` to a new version section with the date.
+3. Commit (`chore: release x.y.z`) and push to `main`.
+4. Tag and push: `git tag -a vx.y.z -m "vx.y.z"` and `git push origin vx.y.z`.
 
 The release workflow checks that the tag matches the version, runs the tests, builds self-contained x64 and ARM64 packages with [Velopack](https://velopack.io/) (installer, portable zip, full and delta update packages, one channel per architecture) and publishes a GitHub release with the changelog section as notes. Installed apps pick the new version up from there.
 

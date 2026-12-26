@@ -1,0 +1,102 @@
+# Tries the packages of a release on systems the developers do not have at hand, above all ARM64: tests, installer, start in demo mode
+# with pictures, the real yt-dlp and Deno, uninstalling. Look at the result (and the pictures) before you set the tag of a release.
+name: Other systems
+
+on:
+  push:
+    branches: [main, 'try/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VPK_VERSION: 1.2.161
+  PACK_ID: ytm-windows-ci
+
+jobs:
+  # As in release.yml, where both packages come from an x64 machine, too
+  package:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet tool install --global vpk --version ${{ env.VPK_VERSION }}
+      - name: Package
+        shell: pwsh
+        run: |
+          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+          ./tools/pack.ps1 -Version 0.0.1 -Runtime ${{ matrix.rid }} -PackId $env:PACK_ID -PackTitle "YTM CI" -Output releases
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup-${{ matrix.rid }}
+          path: releases/*-Setup.exe
+          retention-days: 7
+
+  try:
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: win-arm64
+            os: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test, also the real yt-dlp and Deno
+        env:
+          YTM_TEST_DOWNLOADS: 1
+        run: dotnet test tests/YtmWindows.Core.Tests -c Release
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: setup-${{ matrix.rid }}
+          path: setup
+
+      - name: Install
+        shell: pwsh
+        run: |
+          $setup = Get-Item setup/*-Setup.exe
+          $run = Start-Process $setup -ArgumentList "--silent", "--log", "$pwd\setup.log" -Wait -PassThru
+          Get-Content setup.log -ErrorAction SilentlyContinue
+          if ($run.ExitCode -ne 0) { Write-Host "::error::The installer returned $($run.ExitCode)"; exit 1 }
+
+      # Windows PowerShell, because that is what a PC has
+      - name: Start in all designs
+        shell: powershell
+        run: ./tools/try-app.ps1 -App "$env:LOCALAPPDATA\$env:PACK_ID\current\YtmWindows.exe" -Output pictures
+
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$env:PACK_ID"
+          cmd /c (Get-ItemProperty $key).QuietUninstallString
+          for ($i = 0; $i -lt 40 -and (Test-Path "$env:LOCALAPPDATA\$env:PACK_ID\current"); $i++) { Start-Sleep -Milliseconds 500 }
+          if ((Test-Path $key) -or (Test-Path "$env:LOCALAPPDATA\$env:PACK_ID\current")) { Write-Host "::error::Something is left of the app"; exit 1 }
+
+      - name: Pictures and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures-${{ matrix.rid }}
+          path: |
+            pictures/*.png
+            pictures/*/log.txt
+            setup.log
+          retention-days: 14

@@ -266,6 +266,9 @@ do not take the focus. The pictures are complete all the same, also while the di
 windows out of sight: saving a picture holds up the UI thread, which would show in films of animations. `YTM_DEMO_STILL=1` behaves as if the
 animation effects of Windows were off. `YTM_DEMO_WINDOWS=10` takes the symbols and fonts of Windows 10.
 
+`tools/try-app.ps1 -App <YtmWindows.exe>` starts a copy per design this way, plays a song and fails if one ends, logs an error or stays empty. It takes
+a few seconds, and the workflow `systems.yml` runs it on ARM64.
+
 ## Look
 
 The app follows the look of music.youtube.com so that it is easy to recognise, without copying its logo or its
