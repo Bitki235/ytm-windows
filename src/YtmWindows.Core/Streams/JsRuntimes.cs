@@ -44,6 +44,13 @@ public static class JsRuntimes
 {
     private static readonly string[] Names = ["deno", "node"];
 
+    /// <summary>
+    /// <c>YTM_IGNORE_RUNTIMES=1</c> behaves like a PC without Deno and Node.js, to test the download. Only together with a
+    /// data folder of its own, so that it never adds a Deno to the data of the user.
+    /// </summary>
+    private static readonly bool IgnoresInstalled = Environment.GetEnvironmentVariable("YTM_IGNORE_RUNTIMES") == "1"
+        && Environment.GetEnvironmentVariable("YTM_DATA_DIR") is { Length: > 0 };
+
     /// <param name="ownFolder">Where the app keeps its own copy (<see cref="DenoManager"/>).</param>
     public static JsRuntimeStatus Detect(string ownFolder) =>
         DemoMode.IsOn ? DemoMode.JsRuntime : Detect(SearchFolders(), ownFolder, ReadVersion);
@@ -81,6 +88,8 @@ public static class JsRuntimes
     /// </summary>
     private static List<string> SearchFolders()
     {
+        if (IgnoresInstalled) return [];
+
         static string Special(Environment.SpecialFolder folder, params string[] rest) =>
             Path.Combine([Environment.GetFolderPath(folder), .. rest]);
 

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using YtmWindows.Core.Auth;
+using YtmWindows.Core.Demo;
 using YtmWindows.Core.Settings;
 
 namespace YtmWindows.Core.Streams;
@@ -57,7 +58,8 @@ public sealed class YtDlpManager(HttpClient http, string binDirectory)
         async Task<JsRuntimeStatus> DownloadAsync()
         {
             Log.Info("Downloading Deno");
-            await Deno.DownloadAsync(new Reporter(p => RuntimeProgress?.Invoke(p))).ConfigureAwait(false);
+            var progress = new Reporter(p => RuntimeProgress?.Invoke(p));
+            await (DemoMode.IsOn ? DemoMode.DownloadRuntimeAsync(progress) : Deno.DownloadAsync(progress)).ConfigureAwait(false);
             var status = CheckJsRuntime();
             return status.IsReady ? status : throw new StreamResolveException("Deno was downloaded but not found.");
         }

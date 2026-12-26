@@ -39,8 +39,32 @@ public static class DemoMode
     public static StreamProblem? Problem { get; } =
         Enum.TryParse<StreamProblem>(Environment.GetEnvironmentVariable("YTM_DEMO_PROBLEM"), ignoreCase: true, out var problem) ? problem : null;
 
+    /// <summary>
+    /// <c>YTM_DEMO_DOWNLOAD</c> says how the download of Deno goes with the problem <c>NoJsRuntime</c> or <c>OldJsRuntime</c>:
+    /// a number stops there for good (per cent), <c>100</c> arrives after a few seconds, <c>full</c> finds no space on the
+    /// disk, <c>blocked</c> is a file that Windows does not start. Otherwise there is no connection.
+    /// </summary>
+    private static readonly string? Download = Environment.GetEnvironmentVariable("YTM_DEMO_DOWNLOAD");
+    private static volatile bool _runtimeArrived;
+
+    internal static async Task DownloadRuntimeAsync(IProgress<DownloadProgress> progress)
+    {
+        const long size = 46_000_000;
+        if (Download == "full") throw new StreamResolveException("Deno could not be unpacked: the disk is full.", StreamProblem.NoSpace);
+        if (Download == "blocked") throw new StreamResolveException("Windows does not let Deno start.");
+        if (!int.TryParse(Download, out var end)) throw new HttpRequestException("No connection in demo mode.");
+        for (var percent = 0; percent <= Math.Min(end, 100); percent++)
+        {
+            progress.Report(new DownloadProgress(size * percent / 100, size));
+            if (end >= 100) await Task.Delay(50).ConfigureAwait(false);
+        }
+        if (end < 100) await Task.Delay(Timeout.Infinite).ConfigureAwait(false);
+        _runtimeArrived = true;
+    }
+
     internal static JsRuntimeStatus JsRuntime => Problem switch
     {
+        _ when _runtimeArrived => new(JsRuntimeState.Ready, new("deno", "deno.exe", new(2, 9, 10))),
         StreamProblem.NoJsRuntime => JsRuntimeStatus.Missing,
         StreamProblem.OldJsRuntime => new(JsRuntimeState.Outdated, new("node", "node.exe", new(18, 20, 4))),
         _ => new(JsRuntimeState.Ready, new("node", "node.exe", new(24, 0, 0))),
@@ -125,7 +149,7 @@ public sealed class DemoStreamResolver(string folder) : IStreamResolver
 
     public Task<StreamInfo> ResolveAsync(string videoId, CancellationToken ct = default)
     {
-        if (DemoMode.Problem is { } problem)
+        if (DemoMode.Problem is { } problem && !(problem is StreamProblem.NoJsRuntime or StreamProblem.OldJsRuntime && DemoMode.JsRuntime.IsReady))
             return Task.FromException<StreamInfo>(new StreamResolveException("Demo error", problem,
                 $"Song: {videoId}\nfull, signed in: [youtube] {videoId}: Requested format is not available.\n"
                 + $"anonymous, not signed in: [youtube] {videoId}: Private video.\nJavaScript runtime: {DemoMode.JsRuntime}"));
