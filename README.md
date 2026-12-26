@@ -179,7 +179,8 @@ open, the app sends it the artist, title and length of the current song, and not
 account. As LRCLIB asks, it also names itself with its version and a link to this project. You can turn
 synced lyrics off under **Settings → Playback → Synced lyrics**.
 
-Never attach a cookie header or raw dumps to an issue: they give access to, or describe, your account.
+For a bug report, use *Settings → Help and about → Report a problem*: it shows the versions and the end of the log without personal data.
+Never attach a cookie header, raw dumps or `log.txt` itself to an issue: they give access to, or describe, your account.
 
 ## Roadmap
 

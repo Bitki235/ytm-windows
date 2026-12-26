@@ -445,4 +445,13 @@ Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
   <data name="OnboardingNext.Content" xml:space="preserve"><value>Weiter</value></data>
   <data name="OnboardingBack.Content" xml:space="preserve"><value>Zurück</value></data>
   <data name="OnboardingSignIn.Content" xml:space="preserve"><value>Weiter zur Anmeldung</value></data>
+  <data name="ReportProblem.Text" xml:space="preserve"><value>Problem melden</value></data>
+  <data name="ReportProblemHint.Text" xml:space="preserve"><value>Versionen und das Ende des Logs für eine Fehlermeldung, ohne Namen, Ordner und Titel. Du siehst sie zuerst, und nichts wird von selbst gesendet.</value></data>
+  <data name="ReportProblemButton.Content" xml:space="preserve"><value>Bericht ansehen</value></data>
+  <data name="Report_Title" xml:space="preserve"><value>Problem melden</value></data>
+  <data name="Report_Text" xml:space="preserve"><value>Bericht</value></data>
+  <data name="Report_Hint" xml:space="preserve"><value>Lies den Bericht durch, du kannst hier alles ändern oder löschen. Dann kopiere ihn und füge ihn ins Fehlerformular ein. Es öffnet sich im Browser, ist auf Englisch und braucht ein GitHub-Konto. Was du dort schreibst, ist öffentlich.</value></data>
+  <data name="Report_Copy" xml:space="preserve"><value>Kopieren</value></data>
+  <data name="Report_Form" xml:space="preserve"><value>Fehlerformular öffnen</value></data>
+  <data name="Help.Text" xml:space="preserve"><value>Hilfe und Info</value></data>
 </root>

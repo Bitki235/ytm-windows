@@ -279,6 +279,21 @@
                     <Button x:Uid="SignOut" Grid.Column="1" Click="SignOut_Click" />
                 </Grid>
             </Border>
+            <TextBlock x:Uid="Help" Style="{StaticResource SectionTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Uid="ReportProblem" />
+                        <TextBlock x:Uid="ReportProblemHint" FontSize="12" TextWrapping="Wrap" MaxLines="3"
+                                   Style="{StaticResource SecondaryTextStyle}" />
+                    </StackPanel>
+                    <Button x:Uid="ReportProblemButton" Grid.Column="1" VerticalAlignment="Center" Click="Report_Click" />
+                </Grid>
+            </Border>
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock x:Name="VersionText" IsTextSelectionEnabled="True" />

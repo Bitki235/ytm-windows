@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   closed*, off by default. A symbol beside the clock names the song. A click opens the window, a right click a menu with the song,
   the miniplayer and *Quit*. The first time, a hint shows where the app has gone. While the window is hidden, the app needs less
   than a third of the processor time.
+- *Settings → Help and about → Report a problem* shows what a bug report needs: the versions and the end of the log, without names,
+  folders, songs and addresses. It can be read and changed before it is copied. The app sends nothing.
 
 ### Changed
 

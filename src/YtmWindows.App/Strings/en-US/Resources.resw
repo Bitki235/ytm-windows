@@ -445,4 +445,13 @@ Then come back to this window. A restart is not needed.
   <data name="OnboardingNext.Content" xml:space="preserve"><value>Continue</value></data>
   <data name="OnboardingBack.Content" xml:space="preserve"><value>Back</value></data>
   <data name="OnboardingSignIn.Content" xml:space="preserve"><value>Continue to sign-in</value></data>
+  <data name="ReportProblem.Text" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="ReportProblemHint.Text" xml:space="preserve"><value>Versions and the end of the log for a bug report, without names, folders or songs. You see it first, and nothing is sent by itself.</value></data>
+  <data name="ReportProblemButton.Content" xml:space="preserve"><value>Show report</value></data>
+  <data name="Report_Title" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="Report_Text" xml:space="preserve"><value>Report</value></data>
+  <data name="Report_Hint" xml:space="preserve"><value>Read the report through, you can change or delete anything here. Then copy it and paste it into the bug form, which opens in your browser and needs a GitHub account. What you post there is public.</value></data>
+  <data name="Report_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Report_Form" xml:space="preserve"><value>Open bug form</value></data>
+  <data name="Help.Text" xml:space="preserve"><value>Help and about</value></data>
 </root>

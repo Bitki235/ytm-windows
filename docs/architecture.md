@@ -51,6 +51,14 @@
 - The cookie file is written right before the address is handed over and deleted when the process has ended.
 - The log says how each song was resolved, e.g. `Resolved <id> in 550 ms (webm/opus, fast, warm)`: about 0.1 s for the request, 0.2 s for Node, the rest is yt-dlp itself.
 
+## Bug reports
+
+- *Settings → Help and about → Report a problem* (`Helpers/ReportDialog`) shows a `ProblemReport` (Core): versions, design, scaling and the end of the log.
+  The user reads and copies it; the app sends nothing and does not fill in the form on GitHub, which would put it into an address.
+- `LogScrubber` takes out songs, IDs, folders, names, addresses, cookies and keys. It knows how our own messages look, so only entries of the running
+  version count. When you log something new that belongs to the user (a title, a name), put it into quotes: everything in quotes goes. Add a
+  line to `ProblemReportTests` for a new kind of message.
+
 ## Volume
 
 - The volume slider sets `MediaPlayer.Volume`; the mixer of Windows has a volume of its own for the app, and both are multiplied.

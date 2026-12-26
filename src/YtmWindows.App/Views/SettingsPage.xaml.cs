@@ -299,6 +299,12 @@ public sealed partial class SettingsPage : Page
         catch (Exception ex) { Log.Error("Data folder could not be opened", ex); }
     }
 
+    private async void Report_Click(object sender, RoutedEventArgs e)
+    {
+        try { await ReportDialog.ShowAsync(XamlRoot); }
+        catch (Exception ex) { Log.Error("Could not show the report", ex); }
+    }
+
     private void SignOut_Click(object sender, RoutedEventArgs e) =>
         App.Services.GetRequiredService<ShellViewModel>().SignOutCommand.Execute(null);
 }

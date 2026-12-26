@@ -11,6 +11,16 @@ public static class Log
     public static void Error(string message, Exception? ex = null) =>
         Write("ERROR", ex is null ? message : $"{message}: {ex}");
 
+    /// <summary>What is in the file, for <see cref="Reports.ProblemReport"/>.</summary>
+    public static string Read()
+    {
+        try
+        {
+            lock (Gate) return FilePath is not null && File.Exists(FilePath) ? File.ReadAllText(FilePath) : "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; }
+    }
+
     private static void Write(string level, string message)
     {
         System.Diagnostics.Debug.WriteLine($"[{level}] {message}");
