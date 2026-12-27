@@ -91,7 +91,7 @@ The fonts Roboto, Outfit and Roboto Flex come with the app, all under the SIL Op
 - **Screen readers:** buttons, rows and places of the page have names, states such as *liked* or *repeat one* are said, and the next song and notices
   are read out.
 - **Contrast themes** of Windows apply to all three designs and to the installer, at once.
-- **Text size** of Windows: checked up to 200 %.
+- **Text size** of Windows: every page is checked at 200 %, the most used ones also at the largest step, 225 %.
 - With the **animation effects** of Windows off, nothing moves.
 
 Developers check this with a [tool](docs/architecture.md#uicheck) that presses keys and reads names and states like a screen reader, with an imitated contrast theme
