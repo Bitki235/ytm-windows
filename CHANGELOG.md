@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   back it returns to the entry. The page below the open player page no longer takes the focus.
 - Moving a song in the queue with the keyboard changed only the list and not what plays next. Del removes the song with the focus
   instead of the one that was selected before.
+- A virus scanner that still looks at yt-dlp or Deno right after the download no longer makes the whole download fail. The app waits
+  for it for a moment.
 
 ## [0.9.0] - 2026-12-27
 

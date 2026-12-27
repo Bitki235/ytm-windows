@@ -27,7 +27,7 @@ internal static partial class ReleaseFile
             var actual = await SaveAsync(response, temp, progress, stallTimeout ?? TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
             if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
                 throw new StreamResolveException($"{name}: checksum mismatch, download discarded.");
-            File.Move(temp, target, overwrite: true);
+            await MoveAsync(temp, target, ct).ConfigureAwait(false);
         }
         catch (IOException ex) when (IsDiskFull(ex))
         {
@@ -64,6 +64,27 @@ internal static partial class ReleaseFile
         }
         return Convert.ToHexString(hash.GetHashAndReset());
     }
+
+    /// <summary>
+    /// Windows and virus scanners may hold on to a program for a moment after it was written or has ended. That should not
+    /// cost the whole download, so this tries again for about three seconds.
+    /// </summary>
+    public static async Task MoveAsync(string from, string to, CancellationToken ct)
+    {
+        for (var wait = 50; ; wait *= 2)
+        {
+            try
+            {
+                File.Move(from, to, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (wait <= 1600 && IsInUse(ex)) { await Task.Delay(wait, ct).ConfigureAwait(false); }
+        }
+    }
+
+    /// <summary>ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION; for a program that runs, Windows says "access denied".</summary>
+    private static bool IsInUse(Exception ex) =>
+        ex is UnauthorizedAccessException || ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021);
 
     /// <summary>The only SHA-256 sum in a text, whatever is written around it.</summary>
     public static string? FindSha256(string text) => Sha256().Matches(text) is [var match] ? match.Value : null;

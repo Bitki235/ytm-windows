@@ -65,7 +65,7 @@ public sealed class DenoManager(HttpClient http, string binDirectory)
             await ReleaseFile.DownloadAsync(http, address, sha256, zip, progress, ct: ct).ConfigureAwait(false);
             await UnpackAsync(zip, fresh, ct).ConfigureAwait(false);
             if (!await Runs(fresh, ct).ConfigureAwait(false)) throw new StreamResolveException("Windows does not let Deno start.");
-            File.Move(fresh, ExePath, overwrite: true);
+            await ReleaseFile.MoveAsync(fresh, ExePath, ct).ConfigureAwait(false);
             await StampAsync(ct).ConfigureAwait(false);
             Log.Info($"Downloaded Deno {tag}");
         }
