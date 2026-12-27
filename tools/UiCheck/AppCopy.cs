@@ -54,7 +54,8 @@ internal sealed class AppCopy : IDisposable
         {
             GetWindowThreadProcessId(window, out var process);
             if (process == _process.Id && IsWindowVisible(window) && ClassOf(window) is var name
-                && (name.StartsWith("WinUIDesktop", StringComparison.Ordinal) || name.Contains("PopupWindowSiteBridge", StringComparison.Ordinal))) found.Add(window);
+                && (name.StartsWith("WinUIDesktop", StringComparison.Ordinal) || name.StartsWith("HwndWrapper", StringComparison.Ordinal) // the installer
+                    || name.Contains("PopupWindowSiteBridge", StringComparison.Ordinal))) found.Add(window);
             return true;
         }, 0);
         return found;

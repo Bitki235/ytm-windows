@@ -30,6 +30,7 @@ public partial class SetupWindow : Window
     public SetupWindow()
     {
         InitializeComponent();
+        WindowLook.Follow(this);
         Title = $"{Package.Title} Setup";
         _installed = _target.InstalledVersion;
         FolderLabel.Text = Texts.Folder;
@@ -41,6 +42,7 @@ public partial class SetupWindow : Window
         PrivacyText.Text = Texts.Privacy;
         AutomationProperties.SetName(MinimizeButton, Texts.Minimize);
         AutomationProperties.SetName(CloseButton, Texts.Close);
+        AutomationProperties.SetName(Progress, Texts.Installing);
         ShowFolder();
 
         ShowDesign(0);
@@ -97,6 +99,7 @@ public partial class SetupWindow : Window
             _ => TaskbarItemProgressState.None,
         };
         if (step != Step.Installing) MainButton.Focus();
+        if (IsLoaded) WindowLook.Say(TitleText);
         WindowLook.FadeIn(Page);
     }
 
@@ -120,6 +123,7 @@ public partial class SetupWindow : Window
             OptionsPanel.Visibility = Visibility.Visible;
             ErrorText.Text = ex.Message;
             ErrorText.Visibility = Visibility.Visible;
+            WindowLook.Say(ErrorText);
         }
         catch (InstallException ex) { Show(Step.Failed, ex.Message); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
@@ -153,10 +157,15 @@ public partial class SetupWindow : Window
         _target = InstallTarget.InsideOf(chosen, Package.Id);
         ErrorText.Text = _target.CanInstall ? "" : Texts.FolderNotEmpty(_target.Folder);
         ErrorText.Visibility = WindowLook.Visible(!_target.CanInstall);
+        if (!_target.CanInstall) WindowLook.Say(ErrorText);
         ShowFolder();
     }
 
-    private void ShowFolder() => FolderText.Text = _target.Folder;
+    private void ShowFolder()
+    {
+        FolderText.Text = _target.Folder;
+        AutomationProperties.SetHelpText(FolderButton, $"{Texts.Folder}: {_target.Folder}");
+    }
 
     private void SetProgress(double value)
     {
