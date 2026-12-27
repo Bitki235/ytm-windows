@@ -49,6 +49,10 @@ public sealed partial class QueuePanel : UserControl
         InitializeComponent();
         SaveQueueText.Text = Loc.Get("Save");
         Ui.UpperCaseTabs(Tabs);
+        // The three tabs have to stand side by side, so they only grow as far as the panel does
+        var scale = Ui.TextScale;
+        if (scale > 1)
+            foreach (var tab in Tabs.Children.OfType<RadioButton>()) tab.FontSize *= (1 + (scale - 1) * 0.15) / scale;
         _autoplay = new AutoplayHeaderViewModel(_playback);
         List.ItemsSource = _rows;
         RowKeys.MoveOnArrows(List, MoveRow);
@@ -65,6 +69,9 @@ public sealed partial class QueuePanel : UserControl
             _playback.PropertyChanged -= OnPlaybackChanged;
         };
     }
+
+    /// <summary>How much wider the panel is with larger text: enough to read by, but the page needs its room, too.</summary>
+    public static double Growth(double textScale) => 1 + (textScale - 1) * 0.25;
 
     // The switch and "Repeat" change the hint even if the list stays the same
     private void OnPlaybackChanged(object? sender, PropertyChangedEventArgs e)

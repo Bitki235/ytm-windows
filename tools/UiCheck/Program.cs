@@ -3,7 +3,7 @@ using System.Windows.Automation;
 
 // Uses the app in demo mode with the keyboard and reads it like a screen reader, on a desktop that is not on the screen:
 //
-//   UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design Islands] [--language de-DE] [--contrast Aquatic] [--set NAME=value]... <step>...
+//   UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design Islands] [--language de-DE] [--contrast Aquatic] [--text 200] [--set NAME=value]... <step>...
 //
 // Steps: "keys Tab", "keys Ctrl+F", "tab 12" (says where the focus is each time), "goto name", "type text", "wait 500", "focus", "list [text]",
 // "names" (controls without a proper name), "walk" (all the way round with Tab), "marks" (headings and landmarks), "listen" (what the app says from now on),
@@ -11,7 +11,7 @@ using System.Windows.Automation;
 // See docs/architecture.md, "Accessibility".
 if (args.Length < 4)
 {
-    Console.WriteLine("UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design name] [--language tag] [--contrast theme] [--set NAME=value]... <step>...");
+    Console.WriteLine("UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design name] [--language tag] [--contrast theme] [--text percent] [--set NAME=value]... <step>...");
     return 87;
 }
 Console.OutputEncoding = Encoding.UTF8;
@@ -38,7 +38,7 @@ Listener? listener = null; // held here, or it would be collected
 try
 {
     using var app = new AppCopy(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), output, Option("--design", "YouTube"), Option("--language", "en-US"),
-        Option("--contrast", "off"), variables);
+        Option("--contrast", "off"), Option("--text", "100"), variables);
     foreach (var step in steps)
     {
         var parts = step.Split(' ', 2);

@@ -807,10 +807,10 @@
 
     <!-- Mini player: the colours of the head of an album page -->
     <Style x:Key="MiniPlayerStyle" TargetType="Grid">
-        <Setter Property="Background" Value="{StaticResource YtmContainerBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmBandBrush}" />
     </Style>
     <Style x:Key="MiniTextStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource YtmBandTextBrush}" />
     </Style>
     <Style x:Key="MiniButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
         <Setter Property="Width" Value="38" />

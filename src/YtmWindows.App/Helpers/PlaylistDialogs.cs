@@ -83,7 +83,7 @@ public static class PlaylistDialogs
             Text = initial?.Description ?? "",
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            Height = 64 + Designs.Get<double>("DialogFieldHeight"), // its label and one line more than the title
+            Height = 64 * Ui.TextScale + Designs.Get<double>("DialogFieldHeight"), // its label and one line more than the title
             MaxLength = 5000,
         };
         var privacy = new ComboBox { Header = Loc.Get("Dialog_Visibility"), HorizontalAlignment = HorizontalAlignment.Stretch };

@@ -83,6 +83,7 @@ public sealed partial class ShellPage : Page
         }
         if (_tall) UseTallSideBar();
         _pageFocus = new PageFocus(ContentFrame);
+        FitText();
         Player.SizeChanged += (_, _) => UpdatePlayerSpace();
         Player.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
         {
@@ -145,6 +146,25 @@ public sealed partial class ShellPage : Page
         };
         KeyboardAccelerators.Add(escape);
         KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    /// <summary>The frame has fixed measures. With larger text the search box and the queue get as much more room as there is.</summary>
+    private void FitText()
+    {
+        var scale = Ui.TextScale;
+        if (scale <= 1) return;
+        const double lineHeight = 1.36;
+        var style = new Style(typeof(TextBox)) { BasedOn = SearchBox.TextBoxStyle };
+        var font = (double)Value(SearchBox.TextBoxStyle, TextBox.FontSizeProperty)!;
+        var padding = (Thickness)Value(SearchBox.TextBoxStyle, Control.PaddingProperty)!;
+        var line = font * scale * lineHeight;
+        SearchBox.Height = Math.Clamp(line + 8, SearchBox.Height, Designs.Get<GridLength>("YtmTopBarHeight").Value - 8);
+        var above = Math.Max(0, (SearchBox.Height - line) / 2 - 1);
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(padding.Left, above, padding.Right, above)));
+        SearchBox.TextBoxStyle = style;
+        Queue.Width *= QueuePanel.Growth(scale);
+
+        static object? Value(Style style, DependencyProperty property) => style.Setters.OfType<Setter>().First(s => s.Property == property).Value;
     }
 
     // ---------- Side bar over the whole height (YtmTallSideBar) ----------
@@ -410,7 +430,8 @@ public sealed partial class ShellPage : Page
         for (var i = 0; i < Shortcuts.Length; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var keys = new TextBlock { Text = Shortcuts[i].Keys, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+            // The width is only reached with larger text; the description would have no room left otherwise
+            var keys = new TextBlock { Text = Shortcuts[i].Keys, TextWrapping = TextWrapping.Wrap, MaxWidth = 250, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
             var action = new TextBlock { Text = Shortcuts[i].Action, TextWrapping = TextWrapping.Wrap };
             Grid.SetRow(keys, i);
             Grid.SetRow(action, i);
@@ -867,7 +888,7 @@ public sealed partial class ShellPage : Page
     private bool _drawerShown; // still true while it slides out
     private readonly SlideMove _drawerSlide;
 
-    private double DrawerHidden => -240 - Sidebar.Margin.Left;
+    private double DrawerHidden => -Designs.Get<double>("YtmSideBarWidth") - Sidebar.Margin.Left;
 
     private void OpenDrawer()
     {
@@ -878,7 +899,7 @@ public sealed partial class ShellPage : Page
             // Out of its column, so neither the page nor the search box moves
             Grid.SetColumnSpan(Sidebar, 3);
             Sidebar.HorizontalAlignment = HorizontalAlignment.Left;
-            Sidebar.Width = 240;
+            Sidebar.Width = Designs.Get<double>("YtmSideBarWidth");
             Sidebar.Background = Ui.AppBrush("YtmDrawerBrush");
             Canvas.SetZIndex(Sidebar, 2);
             PlaceSidebar(_sideMove.Value);

@@ -12,12 +12,12 @@
             TabFocusNavigation="Cycle">
         <StackPanel Style="{StaticResource TrayPanelStyle}" h:Connected.Rows="True">
             <Border Style="{StaticResource TrayNowStyle}">
-                <Grid Height="96" ColumnSpacing="14">
+                <Grid x:Name="Song" Height="96" ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="96" Height="96" CornerRadius="{StaticResource TrayCoverRadius}" Background="{StaticResource YtmFill10Brush}">
+                    <Grid Width="96" Height="96" VerticalAlignment="Top" CornerRadius="{StaticResource TrayCoverRadius}" Background="{StaticResource YtmFill10Brush}">
                         <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" x:Name="Cover" Stretch="UniformToFill" />
                     </Grid>

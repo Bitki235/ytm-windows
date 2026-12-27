@@ -52,6 +52,9 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
 
     // Below this width (small window with the queue open) cover, title and buttons of the band get smaller
     private const double SmallBandBelow = 660;
+    // And here not all buttons would fit beside the cover: the smallest window with the queue open and larger text of Windows
+    private const double TinyBandBelow = 460;
+    private bool _tiny;
 
     private double _small, _smallFrom; // 1 in a small band, in between while the page changes its width
     private readonly double _titleSize, _titleLine;
@@ -60,6 +63,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     private void FitHead(double width, double widthTo)
     {
         double smallTo = widthTo < SmallBandBelow ? 1 : 0;
+        _tiny = widthTo < TinyBandBelow;
         _small = Reflow.IsOn ? Math.Clamp(Reflow.Mix(_smallFrom, smallTo), 0, 1) : smallTo;
         SizeCover(_small);
         if (Reflow.IsOn && _headTo > 0) HeadPanel.Height = Math.Max(0, Reflow.Mix(_headFrom, _headTo));
@@ -76,7 +80,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         }
     }
 
-    private double CoverSize(double small) => Math.Round(_bandCover * (1 - 0.3 * small));
+    private double CoverSize(double small) => Math.Round(_bandCover * (1 - (_tiny ? 0.55 : 0.3) * small));
 
     private void SizeCover(double small)
     {
@@ -95,6 +99,9 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
             // Round buttons, only the one of play names itself
             foreach (var button in HeadButtons.Children.OfType<Button>().Where(b => b != HeadPlayButton))
                 if (button.Content is StackPanel { Children: [_, TextBlock name] }) name.Visibility = Visibility.Collapsed;
+            if (HeadPlayButton.Content is StackPanel { Children: [_, TextBlock play] }) play.Visibility = Ui.Visible(!_tiny);
+            if (_tiny) HeadPlayButton.MinWidth = 56;
+            else HeadPlayButton.ClearValue(MinWidthProperty);
             return;
         }
         if (small > 0)
@@ -122,6 +129,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         // How it is going to look
         var width = HeadWidth(Reflow.To, PageLayout.SideMargin(Reflow.To));
         double small = width < SmallBandBelow ? 1 : 0;
+        _tiny = width < TinyBandBelow;
         SizeCover(small);
         HeadPanel.Height = HeadText.Width = double.NaN;
         HeadText.ClearValue(MaxHeightProperty);
@@ -171,7 +179,14 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         if (Fits()) return;
         Name(buttons, false);
         if (Fits()) return;
-        foreach (var button in buttons) button.Padding = new Thickness(button == HeadPlayButton ? 24 : 13, 0, button == HeadPlayButton ? 24 : 13, 0);
+        Pad(24, 13);
+        if (Fits()) return;
+        Pad(16, 8);
+
+        void Pad(double play, double others)
+        {
+            foreach (var button in buttons) button.Padding = new Thickness(button == HeadPlayButton ? play : others, 0, button == HeadPlayButton ? play : others, 0);
+        }
 
         bool Fits()
         {

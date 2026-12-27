@@ -5,6 +5,8 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using YtmWindows.App.Controls;
 using YtmWindows.App.Helpers;
@@ -83,6 +85,7 @@ public sealed class MiniPlayerWindow : Window
     {
         Title = "Miniplayer";
         Content = _view;
+        if (_textScale > 1) Enlarge();
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed; // own close button
         SetTitleBar(_view.TitleBarArea);
@@ -130,6 +133,18 @@ public sealed class MiniPlayerWindow : Window
         _settings.Changed += OnSettingsChanged;
     }
 
+    /// <summary>Larger text of Windows: everything stands on the lines of the cover here, so all of it grows, and the window along with it.</summary>
+    private void Enlarge()
+    {
+        _view.TextsKeepTheirSize();
+        (_view.Width, _view.Height) = (WidthDips, HeightDips);
+        Content = null;
+        Content = new Viewbox { Child = _view, Stretch = Stretch.Fill };
+    }
+
+    private readonly double _textScale = Ui.TextScale;
+    private static double _lastTextScale;
+
     private void OnPointer()
     {
         if (_isClosing || _hasPointer || !IsPointerHere()) return;
@@ -163,21 +178,22 @@ public sealed class MiniPlayerWindow : Window
     {
         var scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / 96.0;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        if (_lastPlace is { } r && r.X < area.X + area.Width - 40 && r.Y < area.Y + area.Height - 40 && r.X + r.Width > area.X + 40)
+        if (_lastPlace is { } r && _lastTextScale == _textScale && r.X < area.X + area.Width - 40 && r.Y < area.Y + area.Height - 40 && r.X + r.Width > area.X + 40)
         {
             AppWindow.MoveAndResize(r);
             return;
         }
         // The window is a little larger than what is seen of it: Windows counts an invisible border. ResizeClient would add the
         // title bar as well that is not there
-        var size = new SizeInt32((int)Math.Round(WidthDips * scale), (int)Math.Round(HeightDips * scale));
+        var size = new SizeInt32((int)Math.Round(WidthDips * scale * _textScale), (int)Math.Round(HeightDips * scale * _textScale));
         AppWindow.Resize(size);
         AppWindow.Resize(new SizeInt32(2 * size.Width - AppWindow.ClientSize.Width, 2 * size.Height - AppWindow.ClientSize.Height));
         AppWindow.Move(new PointInt32(area.X + area.Width - AppWindow.Size.Width - (int)(24 * scale),
             area.Y + area.Height - AppWindow.Size.Height - (int)(24 * scale)));
     }
 
-    private void SaveRect() => _lastPlace = new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height);
+    private void SaveRect() => (_lastPlace, _lastTextScale) =
+        (new RectInt32(AppWindow.Position.X, AppWindow.Position.Y, AppWindow.Size.Width, AppWindow.Size.Height), _textScale);
 
     private void OnSettingsChanged(AppSettings s) =>
         DispatcherQueue.TryEnqueue(() =>

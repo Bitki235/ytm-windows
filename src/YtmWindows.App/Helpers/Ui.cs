@@ -192,6 +192,9 @@ public static class Ui
         _ => "RepeatTip.AutomationProperties.Name",
     });
 
+    /// <summary>"Text size" of Windows: 1 to 2.25. XAML enlarges texts by itself; this is for what has to make room for them.</summary>
+    public static double TextScale => new Windows.UI.ViewManagement.UISettings().TextScaleFactor;
+
     /// <summary>A picture that only accompanies a text: screen readers pass over it, as with <c>AccessibilityView="Raw"</c> in XAML.</summary>
     public static Microsoft.UI.Xaml.Controls.Image Unread(Microsoft.UI.Xaml.Controls.Image picture)
     {

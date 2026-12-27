@@ -56,6 +56,12 @@ public sealed partial class MiniPlayer : UserControl
         };
     }
 
+    /// <summary>With larger text of Windows the window enlarges the whole player instead.</summary>
+    public void TextsKeepTheirSize()
+    {
+        foreach (var text in new[] { SongTitle, SongArtists, NothingText, SongTime }) text.IsTextScaleFactorEnabled = false;
+    }
+
     /// <summary>
     /// Fades buttons and time in or out; a change on the way turns it round. They take clicks from the first moment, hidden ones take none:
     /// a tap would hit something nobody saw.

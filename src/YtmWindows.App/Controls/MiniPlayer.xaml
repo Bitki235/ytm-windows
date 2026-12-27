@@ -32,13 +32,13 @@
 
             <StackPanel Grid.Column="1" Spacing="10" Margin="0,8,0,0" VerticalAlignment="Top">
                 <!-- Right margin: the close button, 10 and a gap of 14 -->
-                <TextBlock Text="{x:Bind Player.Current.Title, Mode=OneWay}" FontSize="20" FontWeight="Medium" Margin="0,0,24,0"
+                <TextBlock x:Name="SongTitle" Text="{x:Bind Player.Current.Title, Mode=OneWay}" FontSize="20" FontWeight="Medium" Margin="0,0,24,0"
                            TextLineBounds="Tight" TextTrimming="CharacterEllipsis" MaxLines="1"
                            Visibility="{x:Bind h:Ui.Visible(Player.HasTrack), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind Player.Current.ArtistsText, Mode=OneWay}" FontSize="15"
+                <TextBlock x:Name="SongArtists" Text="{x:Bind Player.Current.ArtistsText, Mode=OneWay}" FontSize="15"
                            TextLineBounds="Tight" TextTrimming="CharacterEllipsis" MaxLines="1" Style="{StaticResource MiniTextStyle}"
                            Visibility="{x:Bind h:Ui.Visible(Player.HasTrack), Mode=OneWay}" />
-                <TextBlock x:Uid="NothingPlaying" TextLineBounds="Tight" Style="{StaticResource MiniTextStyle}"
+                <TextBlock x:Name="NothingText" x:Uid="NothingPlaying" TextLineBounds="Tight" Style="{StaticResource MiniTextStyle}"
                            Visibility="{x:Bind h:Ui.Collapsed(Player.HasTrack), Mode=OneWay}" />
             </StackPanel>
 
@@ -72,7 +72,7 @@
                     </c:StateButton>
                 </StackPanel>
 
-                <TextBlock Grid.Column="1" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" TextLineBounds="Tight"
+                <TextBlock x:Name="SongTime" Grid.Column="1" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" TextLineBounds="Tight"
                            Style="{StaticResource MiniTextStyle}"
                            Visibility="{x:Bind h:Ui.Visible(Player.HasTrack), Mode=OneWay}">
                     <Run Text="{x:Bind h:Ui.Time(Player.PositionSeconds), Mode=OneWay}" />

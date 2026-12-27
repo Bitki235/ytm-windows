@@ -76,7 +76,7 @@ public sealed partial class MainWindow : Window
         DevSnapshot.Stop();
         ShellPage.Current?.StopTimers();
         MiniPlayerWindow.CloseSilently();
-        _contrast?.Stop();
+        _wanted?.Stop();
         _tray.Dispose();
         _taskbarButtons.Dispose();
         _messages.Dispose();
@@ -87,23 +87,23 @@ public sealed partial class MainWindow : Window
         if (installUpdate) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
     }
 
-    private DispatcherQueueTimer? _contrast;
+    private DispatcherQueueTimer? _wanted;
 
     /// <summary>
-    /// The contrast theme of Windows was turned on or off or is another one now. As for a change of the design everything is built again, and
+    /// The contrast theme or the text size of Windows is another one now. As for a change of the design everything is built again, and
     /// the page that was open comes back. Windows sends several messages and takes a moment until its colours are the new ones.
     /// </summary>
-    private void FollowContrast()
+    private void FollowWindows()
     {
-        if (_contrast is null)
+        if (_wanted is null)
         {
-            _contrast = DispatcherQueue.CreateTimer();
-            _contrast.Interval = TimeSpan.FromMilliseconds(400);
-            _contrast.IsRepeating = false;
-            _contrast.Tick += (_, _) =>
+            _wanted = DispatcherQueue.CreateTimer();
+            _wanted.Interval = TimeSpan.FromMilliseconds(400);
+            _wanted.IsRepeating = false;
+            _wanted.Tick += (_, _) =>
             {
-                if (IsClosed || Contrast.Current == Designs.ContrastTheme) return;
-                Log.Info($"Contrast theme {(Contrast.IsOn ? "on" : "off")}");
+                if (IsClosed || Designs.Wanted == Designs.LoadedFor) return;
+                Log.Info($"Contrast theme {(Contrast.IsOn ? "on" : "off")}, text size {Ui.TextScale:P0}");
                 var mini = MiniPlayerWindow.IsOpen;
                 ApplyDesign(_settings.Current.Design);
                 switch (RootFrame.Content)
@@ -115,13 +115,13 @@ public sealed partial class MainWindow : Window
                 if (mini) MiniPlayerWindow.Open();
             };
         }
-        _contrast.Stop();
-        _contrast.Start();
+        _wanted.Stop();
+        _wanted.Start();
     }
 
     private bool OnMessage(uint message, nint wParam, nint lParam)
     {
-        if (Contrast.IsNews(message) && !IsClosed) FollowContrast();
+        if (Contrast.IsNews(message) && !IsClosed) FollowWindows();
         const uint WM_ENDSESSION = 0x0016;
         if (message != WM_ENDSESSION || wParam == 0) return false;
         // Windows signs out or shuts down, or an installer wants the files. The process may be gone right after this message, so the

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 
 /// <summary>
-/// Lets the app that is being tested see other settings of Windows than the computer has: a contrast theme. .NET runs this before the app
+/// Lets the app that is being tested see other settings of Windows than the computer has: a contrast theme, larger text. .NET runs this before the app
 /// (<c>DOTNET_STARTUP_HOOKS</c>), and it answers the questions about these settings inside this one process. The settings themselves
 /// belong to the whole computer and to the person who works on it.
 /// </summary>
@@ -15,6 +15,7 @@ internal static unsafe class StartupHook
 
     public static void Initialize()
     {
+        if (int.TryParse(Environment.GetEnvironmentVariable("UICHECK_TEXT"), out var size) && size > 100) EnlargeText(size);
         _file = Environment.GetEnvironmentVariable("UICHECK_CONTRAST");
         if (_file is null) return;
         var user = NativeLibrary.Load("user32.dll");
@@ -23,6 +24,28 @@ internal static unsafe class StartupHook
         Replace(NativeLibrary.GetExport(kernelCalls, "NtUserSystemParametersInfo"), (delegate* unmanaged<uint, uint, void*, uint, int>)&SystemParametersInfo);
         Replace(NativeLibrary.GetExport(user, "GetSysColor"), (delegate* unmanaged<int, uint>)&GetSysColor);
     }
+
+    /// <summary>
+    /// The text size of Windows is a value in the registry of the user. This process gets a registry of its own instead, from a file, with
+    /// nothing in it but that value.
+    /// </summary>
+    private static void EnlargeText(int percent)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"uicheck-{Environment.ProcessId}.dat");
+        if (RegLoadAppKey(file, out var own, 0xF003F, 0, 0) != 0) throw new InvalidOperationException("No registry for the text size");
+        RegCreateKey(own, @"Software\Microsoft\Accessibility", out var key);
+        RegSetValue(key, "TextScaleFactor", 0, 4, ref percent, 4);
+        RegCloseKey(key);
+        if (RegOverridePredefKey(unchecked((nint)(int)0x80000001), own) != 0) throw new InvalidOperationException("The registry cannot be replaced");
+    }
+
+    [DllImport("advapi32.dll", EntryPoint = "RegLoadAppKeyW", CharSet = CharSet.Unicode)]
+    private static extern int RegLoadAppKey(string file, out nint key, int access, int options, int reserved);
+    [DllImport("advapi32.dll", EntryPoint = "RegCreateKeyW", CharSet = CharSet.Unicode)] private static extern int RegCreateKey(nint key, string name, out nint result);
+    [DllImport("advapi32.dll", EntryPoint = "RegSetValueExW", CharSet = CharSet.Unicode)]
+    private static extern int RegSetValue(nint key, string name, int reserved, int kind, ref int value, int size);
+    [DllImport("advapi32.dll")] private static extern int RegOverridePredefKey(nint key, nint other);
+    [DllImport("advapi32.dll")] private static extern int RegCloseKey(nint key);
 
     /// <summary>Name of the theme in the file right now; it may change while the app runs. Null while it is off.</summary>
     private static uint[]? Theme()

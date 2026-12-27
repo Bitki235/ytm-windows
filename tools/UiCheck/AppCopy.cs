@@ -11,7 +11,7 @@ internal sealed class AppCopy : IDisposable
     private readonly string _picture, _contrast;
     public Keyboard Keyboard { get; }
 
-    public AppCopy(string exe, string demo, string folder, string design, string language, string contrast, IEnumerable<string> variables)
+    public AppCopy(string exe, string demo, string folder, string design, string language, string contrast, string text, IEnumerable<string> variables)
     {
         var data = Path.Combine(folder, "data");
         if (Directory.Exists(data)) Directory.Delete(data, true);
@@ -32,6 +32,7 @@ internal sealed class AppCopy : IDisposable
         _contrast = Path.Combine(folder, "contrast.txt");
         File.WriteAllText(_contrast, contrast);
         start.Environment["UICHECK_CONTRAST"] = _contrast;
+        start.Environment["UICHECK_TEXT"] = text;
         start.Environment["DOTNET_STARTUP_HOOKS"] = Path.Combine(AppContext.BaseDirectory, "Pretend.dll");
         _process = Process.Start(start)!;
         for (var i = 0; i < 200 && Windows().Count == 0; i++) Pause(50);
@@ -194,6 +195,7 @@ internal sealed class AppCopy : IDisposable
     {
         if (!_process.HasExited) _process.Kill();
         _process.WaitForExit();
+        foreach (var file in Directory.GetFiles(Path.GetTempPath(), $"uicheck-{_process.Id}.dat*")) File.Delete(file); // see StartupHook
     }
 
     private static string ClassOf(nint window)
