@@ -32,7 +32,8 @@ public sealed class TrayWindow : Window
     {
         Content = _root;
         _root.Children.Add(_popup);
-        AppWindow.IsShownInSwitchers = false;
+        try { AppWindow.IsShownInSwitchers = false; }
+        catch (Exception e) { Core.Log.Info($"No taskbar to keep the menu away from: {e.Message.ReplaceLineEndings(" ")}"); } // Explorer is not running
         if (AppWindow.Presenter is OverlappedPresenter p)
         {
             p.SetBorderAndTitleBar(false, false);

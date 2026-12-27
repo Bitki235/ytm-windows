@@ -40,9 +40,6 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Lyrics of the current song -->
-        <c:LyricsView x:Name="Lyrics" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" />
-
         <!-- Tabs as on the web player page: upper case, white line under the selected one, thin line under all -->
         <Grid Margin="{StaticResource YtmTabsMargin}">
             <Grid x:Name="Tabs" Style="{StaticResource TabBarStyle}" h:Connected.Buttons="True">
@@ -59,6 +56,9 @@
                              Style="{StaticResource TabRadioButtonStyle}" Checked="Tab_Checked" />
             </Grid>
         </Grid>
+
+        <!-- Lyrics of the current song. After the tabs for the Tab key, but drawn below them -->
+        <c:LyricsView x:Name="Lyrics" Grid.Row="1" Grid.RowSpan="2" Canvas.ZIndex="-1" Visibility="Collapsed" />
 
         <StackPanel x:Name="QueueHead" Grid.Row="1">
         <!-- "Playing from …" and a white "Save" pill, as on the web player page (6D.6) -->
