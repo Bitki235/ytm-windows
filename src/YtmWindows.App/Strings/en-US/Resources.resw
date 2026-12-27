@@ -470,4 +470,6 @@ Then come back to this window. A restart is not needed.
   <data name="Runtime_Ready" xml:space="preserve"><value>Deno is ready, all songs play now.</value></data>
   <data name="Shortcut13.Action" xml:space="preserve"><value>Next area: search, side bar, page, queue, player</value></data>
   <data name="Shortcut13.Keys" xml:space="preserve"><value>F6, Shift+F6 (back)</value></data>
+  <data name="Shortcut14.Action" xml:space="preserve"><value>Move or remove the song (queue, your playlists)</value></data>
+  <data name="Shortcut14.Keys" xml:space="preserve"><value>Alt+Shift+↑/↓, Del</value></data>
 </root>

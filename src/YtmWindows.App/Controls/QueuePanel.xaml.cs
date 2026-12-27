@@ -51,6 +51,7 @@ public sealed partial class QueuePanel : UserControl
         Ui.UpperCaseTabs(Tabs);
         _autoplay = new AutoplayHeaderViewModel(_playback);
         List.ItemsSource = _rows;
+        RowKeys.MoveOnArrows(List, MoveRow);
         AutomationProperties.SetName(List, Loc.Get("Queue.AutomationProperties.Name"));
         Loaded += (_, _) =>
         {
@@ -250,14 +251,26 @@ public sealed partial class QueuePanel : UserControl
     private void List_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
     {
         _dragging = false;
-        if (args.Items is [QueueRowViewModel row])
-        {
-            var at = _rows.IndexOf(row);
-            var header = _rows.IndexOf(_autoplay);
-            var below = header >= 0 && header < at;
-            _playback.Move(row.Entry, below ? at - 1 : at, below);
-        }
+        if (args.Items is [QueueRowViewModel row]) FollowRow(row);
         QueueSync();
+    }
+
+    private void FollowRow(QueueRowViewModel row)
+    {
+        var at = _rows.IndexOf(row);
+        var header = _rows.IndexOf(_autoplay);
+        var below = header >= 0 && header < at;
+        _playback.Move(row.Entry, below ? at - 1 : at, below);
+    }
+
+    private bool MoveRow(object item, int by)
+    {
+        var at = _rows.IndexOf(item);
+        if (item is not QueueRowViewModel row || at < 0 || at + by < 0 || at + by >= _rows.Count) return false;
+        _rows.Move(at, at + by);
+        FollowRow(row);
+        QueueSync();
+        return true;
     }
 
     // Everything above the autoplay divider, so also played songs and the mix, in the order of the list
@@ -284,8 +297,10 @@ public sealed partial class QueuePanel : UserControl
 
     private void List_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Delete || List.SelectedItem is not QueueRowViewModel row) return;
+        if (e.Key != VirtualKey.Delete || RowKeys.RowOf(e) is not QueueRowViewModel row) return;
         e.Handled = true;
+        if (row.IsCurrent) return;
+        RowKeys.FocusNext(List, row);
         _playback.Remove(row.Entry);
     }
 

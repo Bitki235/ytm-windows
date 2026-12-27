@@ -23,6 +23,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     {
         InitializeComponent();
         RowKeys.PlayOnEnter(List, VM.PlayFrom);
+        RowKeys.MoveOnArrows(List, MoveRow);
         if (Designs.Get<bool>("YtmCoverWash")) FindName(nameof(Wash));
         DescriptionMore.Content = Loc.Get("More.Content");
         if (_band)
@@ -449,6 +450,16 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         _dragFrom = -1;
     }
 
+    private bool MoveRow(object item, int by)
+    {
+        if (!VM.CanReorder || item is not TrackItemViewModel row) return false;
+        var from = VM.Tracks.IndexOf(row);
+        if (from < 0 || from + by < 0 || from + by >= VM.Tracks.Count) return false;
+        VM.Tracks.Move(from, from + by);
+        _ = VM.MoveAsync(row, from);
+        return true;
+    }
+
     // One click on ▶ (cover or number) plays; the rest of the row needs a double click. The playing row is left alone,
     // so a second click does not start the song again.
     private void Cover_Tapped(object sender, TappedRoutedEventArgs e)
@@ -461,7 +472,8 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     private void List_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         // Delete removes the selected song in own playlists (as in the queue panel)
-        if (e.Key != VirtualKey.Delete || List.SelectedItem is not TrackItemViewModel { RemoveFromPlaylist: { } remove }) return;
+        if (e.Key != VirtualKey.Delete || RowKeys.RowOf(e) is not TrackItemViewModel { RemoveFromPlaylist: { } remove } row) return;
+        RowKeys.FocusNext(List, row);
         remove();
         e.Handled = true;
     }

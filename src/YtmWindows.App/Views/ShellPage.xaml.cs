@@ -254,6 +254,7 @@ public sealed partial class ShellPage : Page
         (Loc.Get("Shortcut10.Keys"), Loc.Get("Shortcut10.Action")),
         (Loc.Get("Shortcut11.Keys"), Loc.Get("Shortcut11.Action")),
         (Loc.Get("Shortcut13.Keys"), Loc.Get("Shortcut13.Action")),
+        (Loc.Get("Shortcut14.Keys"), Loc.Get("Shortcut14.Action")),
         (Loc.Get("Shortcut12.Keys"), Loc.Get("Shortcut12.Action")),
     ];
 

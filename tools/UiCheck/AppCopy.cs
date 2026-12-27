@@ -104,7 +104,11 @@ internal sealed class AppCopy : IDisposable
     {
         for (var i = 0; i < 4; i++) // the page may just be changing
         {
-            if (Items().LastOrDefault(i => i.Element.Cached.HasKeyboardFocus && i.Type is not ("window" or "pane")) is { } item) return item;
+            try
+            {
+                if (Items().LastOrDefault(i => i.Element.Cached.HasKeyboardFocus && i.Type is not ("window" or "pane")) is { } item) return item;
+            }
+            catch (Exception e) when (e is COMException or ElementNotAvailableException) { }
             Pause(60);
         }
         return null;

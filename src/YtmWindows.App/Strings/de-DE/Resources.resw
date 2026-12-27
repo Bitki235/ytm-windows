@@ -470,4 +470,6 @@ Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
   <data name="Runtime_Ready" xml:space="preserve"><value>Deno ist bereit, alle Titel spielen jetzt.</value></data>
   <data name="Shortcut13.Action" xml:space="preserve"><value>Nächster Bereich: Suche, Seitenleiste, Seite, Warteschlange, Player</value></data>
   <data name="Shortcut13.Keys" xml:space="preserve"><value>F6, Umschalt+F6 (zurück)</value></data>
+  <data name="Shortcut14.Action" xml:space="preserve"><value>Titel verschieben oder entfernen (Warteschlange, eigene Playlists)</value></data>
+  <data name="Shortcut14.Keys" xml:space="preserve"><value>Alt+Umschalt+↑/↓, Entf</value></data>
 </root>

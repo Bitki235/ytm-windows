@@ -54,7 +54,8 @@ public sealed partial class HistoryPage : Page, IReloads
 
     private void List_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Delete || List.SelectedItem is not TrackItemViewModel { RemoveFromHistory: { } remove }) return;
+        if (e.Key != VirtualKey.Delete || RowKeys.RowOf(e) is not TrackItemViewModel { RemoveFromHistory: { } remove } row) return;
+        RowKeys.FocusNext(List, row);
         remove();
         e.Handled = true;
     }
