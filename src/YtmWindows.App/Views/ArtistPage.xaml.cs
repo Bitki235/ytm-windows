@@ -69,7 +69,7 @@ public sealed partial class ArtistPage : Page, IReloads
 
     /// <summary>With a picture the head takes about 45 % of the window height, at most 520 (6D.8).</summary>
     private void SizeHead() =>
-        Head.MinHeight = VM.BannerUrl is null ? 300 : Math.Clamp(ActualHeight * 0.45, 340, 520);
+        Head.MinHeight = VM.BannerUrl is null || Contrast.IsOn ? 300 : Math.Clamp(ActualHeight * 0.45, 340, 520);
 
     /// <summary>
     /// Header image through composition, because only that has an opacity mask: the image becomes transparent
@@ -87,7 +87,7 @@ public sealed partial class ArtistPage : Page, IReloads
             ElementCompositionPreview.SetElementChildVisual(BannerHost, _banner);
         }
         _banner.Brush = null;
-        if (url is null || !Uri.TryCreate(url.StartsWith("//") ? "https:" + url : url, UriKind.Absolute, out var uri))
+        if (url is null || Contrast.IsOn || !Uri.TryCreate(url.StartsWith("//") ? "https:" + url : url, UriKind.Absolute, out var uri))
             return;
         var surface = LoadedImageSurface.StartLoadFromUri(uri);
         if (Motion.IsOn)

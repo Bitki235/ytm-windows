@@ -45,6 +45,7 @@ public sealed class MiniPlayerWindow : Window
     {
         if (_instance is not null) { DevSnapshot.Show(_instance); return; }
         _instance = new MiniPlayerWindow();
+        DevSnapshot.Mini = () => _instance?.Content as FrameworkElement;
         DevSnapshot.Show(_instance);
         App.MainWindow.MinimizeForMiniPlayer();
         ShellPage.Current?.FollowCover();

@@ -28,6 +28,16 @@ internal static class Desktop
         return code;
     }
 
+    /// <summary>This process is on the desktop that is on the screen, where nothing may be disturbed.</summary>
+    public static bool IsOfUser
+    {
+        get
+        {
+            var name = new char[64];
+            return GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), 2, name, 128, out var size) && new string(name, 0, size / 2 - 1) == "Default";
+        }
+    }
+
     private const uint GENERIC_ALL = 0x10000000, CREATE_SUSPENDED = 4, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     private const int JobObjectExtendedLimitInformation = 9;
 
@@ -63,6 +73,10 @@ internal static class Desktop
 
     [DllImport("user32.dll", EntryPoint = "CreateDesktopW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint CreateDesktop(string name, nint device, nint mode, uint flags, uint access, nint security);
+    [DllImport("user32.dll")] private static extern nint GetThreadDesktop(uint thread);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", CharSet = CharSet.Unicode)]
+    private static extern bool GetUserObjectInformation(nint handle, int what, [Out] char[] value, int size, out int needed);
     [DllImport("user32.dll")] private static extern bool CloseDesktop(nint desktop);
     [DllImport("kernel32.dll", EntryPoint = "CreateProcessW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CreateProcess(string? application, System.Text.StringBuilder commandLine, nint process, nint thread, bool inherit, uint flags,

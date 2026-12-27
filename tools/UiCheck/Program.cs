@@ -3,15 +3,15 @@ using System.Windows.Automation;
 
 // Uses the app in demo mode with the keyboard and reads it like a screen reader, on a desktop that is not on the screen:
 //
-//   UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design Islands] [--language de-DE] [--set NAME=value]... <step>...
+//   UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design Islands] [--language de-DE] [--contrast Aquatic] [--set NAME=value]... <step>...
 //
 // Steps: "keys Tab", "keys Ctrl+F", "tab 12" (says where the focus is each time), "goto name", "type text", "wait 500", "focus", "list [text]",
 // "names" (controls without a proper name), "walk" (all the way round with Tab), "marks" (headings and landmarks), "listen" (what the app says from now on),
-// "invoke name", "until name", "shot name", "size 960x600".
+// "invoke name", "until name", "shot name [mini|tray]", "size 960x600", "contrast Desert" (or Aquatic, Dusk, NightSky, off).
 // See docs/architecture.md, "Accessibility".
 if (args.Length < 4)
 {
-    Console.WriteLine("UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design name] [--language tag] [--set NAME=value]... <step>...");
+    Console.WriteLine("UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design name] [--language tag] [--contrast theme] [--set NAME=value]... <step>...");
     return 87;
 }
 Console.OutputEncoding = Encoding.UTF8;
@@ -37,7 +37,8 @@ var problems = 0;
 Listener? listener = null; // held here, or it would be collected
 try
 {
-    using var app = new AppCopy(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), output, Option("--design", "YouTube"), Option("--language", "en-US"), variables);
+    using var app = new AppCopy(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), output, Option("--design", "YouTube"), Option("--language", "en-US"),
+        Option("--contrast", "off"), variables);
     foreach (var step in steps)
     {
         var parts = step.Split(' ', 2);
@@ -106,7 +107,14 @@ try
                     app.Pause(100);
                 }
                 break;
-            case "shot": app.Shoot(Path.Combine(output, what + ".png")); break;
+            case "shot":
+                var shot = what.Split(' ');
+                app.Shoot(Path.Combine(output, shot[0] + ".png"), shot.Length > 1 ? shot[1] : "");
+                break;
+            case "contrast":
+                app.SetContrast(what);
+                app.Pause(1500);
+                break;
             case "size":
                 var size = what.Split('x').Select(int.Parse).ToArray();
                 app.Resize(size[0], size[1]);

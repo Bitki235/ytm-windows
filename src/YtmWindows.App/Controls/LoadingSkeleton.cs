@@ -117,7 +117,7 @@ public sealed partial class LoadingSkeleton : Grid
         Width = width,
         Height = height,
         CornerRadius = radius ?? new CornerRadius(4),
-        Background = (Brush)Application.Current.Resources["YtmFill10Brush"],
+        Background = (Brush)Application.Current.Resources["YtmSkeletonBrush"],
         HorizontalAlignment = HorizontalAlignment.Left,
     };
 }

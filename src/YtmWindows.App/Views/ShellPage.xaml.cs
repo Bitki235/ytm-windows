@@ -23,8 +23,20 @@ using YtmWindows.Core.Updates;
 
 namespace YtmWindows.App.Views;
 
+/// <summary>What was open in a shell that has to be built again.</summary>
+public sealed record ShellPlace(Type? Page, object? Parameter, bool Queue, bool Player);
+
 public sealed partial class ShellPage : Page
 {
+    public ShellPlace Place => new(ContentFrame.Content?.GetType(), CurrentParameter, IsNowPlayingOpen ? _queueBeforeNowPlaying : IsQueueOpen, IsNowPlayingOpen);
+
+    public void Restore(ShellPlace place)
+    {
+        if (place.Page is { } page) Navigate(page, place.Parameter);
+        if (place.Queue) SetQueueOpen(true, glide: false);
+        if (place.Player) DispatcherQueue.TryEnqueue(OpenNowPlaying); // needs the layout
+    }
+
     private readonly PlaybackService _playback = App.Services.GetRequiredService<PlaybackService>();
     private readonly LikeService _likes = App.Services.GetRequiredService<LikeService>();
     private readonly YouTubeMusicApi _api = App.Services.GetRequiredService<YouTubeMusicApi>();
@@ -182,7 +194,7 @@ public sealed partial class ShellPage : Page
         AccountButton.Margin = new Thickness(8);
         AccountButton.MinHeight = 44;
         if (AccountButton.Flyout is { } menu) menu.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft;
-        var foot = new Border { BorderBrush = Ui.AppBrush("YtmFill10Brush"), BorderThickness = new Thickness(0, 1, 0, 0), Child = AccountButton };
+        var foot = new Border { BorderBrush = Ui.AppBrush("YtmLineBrush"), BorderThickness = new Thickness(0, 1, 0, 0), Child = AccountButton };
         Grid.SetRow(foot, 3);
         Sidebar.Children.Add(foot);
     }
@@ -201,6 +213,7 @@ public sealed partial class ShellPage : Page
     /// <summary>The symbols have the colour of the app, on the colours of a cover they are white.</summary>
     private void ColorNavIcons(bool tinted)
     {
+        if (Contrast.IsOn) return; // there they need the colour of the text, which stands on a fill when the entry is selected
         foreach (var button in NavButtons) EntryOf(button).Icon.Foreground = Ui.AppBrush(tinted ? "YtmTextBrush" : "BrandBrush");
     }
 

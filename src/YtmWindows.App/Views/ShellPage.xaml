@@ -65,11 +65,11 @@
                             <StaticResource x:Key="TextControlBackground" ResourceKey="FieldBrush" />
                             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="FieldHoverBrush" />
                             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="YtmSurfaceBrush" />
-                            <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
-                            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
-                            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="YtmFill20Brush" />
-                            <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="Transparent" />
-                            <StaticResource x:Key="TextControlElevationBorderFocusedBrush" ResourceKey="YtmFill20Brush" />
+                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="YtmFieldFocusBrush" />
+                            <StaticResource x:Key="TextControlElevationBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlElevationBorderFocusedBrush" ResourceKey="YtmFieldFocusBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="YtmTextSecondaryBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="YtmTextSecondaryBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="YtmTextSecondaryBrush" />
@@ -175,7 +175,7 @@
 
         <!-- With YtmTallSideBar the side bar starts at the top edge and takes in the account, see UseTallSideBar -->
         <!-- Side bar: Home, Explore, Library; line; "New playlist"; the playlists with their owner -->
-        <Grid x:Name="Sidebar" AutomationProperties.LandmarkType="Navigation" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" BorderBrush="{StaticResource YtmFill10Brush}"
+        <Grid x:Name="Sidebar" AutomationProperties.LandmarkType="Navigation" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" BorderBrush="{StaticResource YtmLineBrush}"
               BorderThickness="{StaticResource YtmSideBarBorder}" Margin="{StaticResource YtmSideBarMargin}"
               CornerRadius="{StaticResource YtmPaneRadius}" Background="{StaticResource YtmSideBarBrush}">
             <Grid.RenderTransform>
@@ -228,14 +228,15 @@
                     <StaticResource x:Key="ListViewItemCornerRadius" ResourceKey="YtmSideItemRadius" />
                     <!-- Only the lower corners are round here; for designs whose scroll bars keep out of the corners -->
                     <x:Double x:Key="ScrollBarTopGap">4</x:Double>
-                    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent" />
+                    <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="SideMarkBrush" />
                 </ListView.Resources>
             </ListView>
         </Grid>
 
         <!-- The pane around the page: invisible in the YouTube design, a rounded surface in others -->
         <Grid x:Name="PagePane" AutomationProperties.LandmarkType="Main" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" Grid.Column="1"
-              Margin="{StaticResource YtmPageMargin}" CornerRadius="{StaticResource YtmPageRadius}" Background="{StaticResource YtmPageBrush}">
+              Margin="{StaticResource YtmPageMargin}" CornerRadius="{StaticResource YtmPageRadius}" Background="{StaticResource YtmPageBrush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
             <!-- Behind back button and search once a page that reaches up to the edge of the window has scrolled -->
             <Border x:Name="HeadShade" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False"
@@ -263,7 +264,7 @@
         </Grid>
 
         <!-- Dims the player page while the menu button shows the side bar over it; a click closes the side bar -->
-        <Border x:Name="DrawerShade" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="1" Background="#99000000"
+        <Border x:Name="DrawerShade" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="1" Background="{StaticResource YtmDrawerShadeBrush}"
                 Opacity="0" Visibility="Collapsed" PointerPressed="DrawerShade_PointerPressed" />
 
         <!-- Player bar at the bottom over the full width; hidden until something plays, as on the web -->

@@ -43,7 +43,7 @@ public static class PlaylistDialogs
         var surface = (Brush)Application.Current.Resources["YtmSurfaceBrush"];
         dialog.Resources["ContentDialogBackground"] = surface;
         dialog.Resources["ContentDialogTopOverlay"] = surface;
-        dialog.Resources["ContentDialogBorderBrush"] = new SolidColorBrush(Colors.Transparent);
+        dialog.Resources["ContentDialogBorderBrush"] = Application.Current.Resources["YtmDialogEdgeBrush"];
         dialog.Resources["ContentDialogSeparatorBorderBrush"] = new SolidColorBrush(Colors.Transparent);
         // What scrolls in a dialog reaches no rounded corner, so the scroll bar can use the full height (Islands)
         dialog.Resources["ScrollBarTopGap"] = dialog.Resources["ScrollBarBottomGap"] = 4.0;
@@ -59,14 +59,14 @@ public static class PlaylistDialogs
         };
         // Fields in the dialog: light fill without the Fluent bottom line, a thin white edge while typing (6D.13)
         var fill = (Brush)Application.Current.Resources["YtmFill10Brush"];
-        var none = new SolidColorBrush(Colors.Transparent);
+        var edge = (Brush)Application.Current.Resources["YtmFieldEdgeBrush"];
         foreach (var key in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "ComboBoxBackground", "ComboBoxBackgroundPointerOver" })
             dialog.Resources[key] = fill;
         dialog.Resources["TextControlBackgroundFocused"] = surface;
         foreach (var key in new[] { "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush", "ComboBoxBorderBrush", "ComboBoxBorderBrushPointerOver" })
-            dialog.Resources[key] = none;
+            dialog.Resources[key] = edge;
         dialog.Resources["TextControlBorderBrushFocused"] = dialog.Resources["TextControlElevationBorderFocusedBrush"] =
-            (Brush)Application.Current.Resources["YtmStroke20Brush"];
+            (Brush)Application.Current.Resources["YtmFieldFocusBrush"];
     }
 
     /// <summary>

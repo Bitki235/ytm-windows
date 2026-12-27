@@ -36,6 +36,12 @@
             <StaticResource x:Key="GridViewItemFocusVisualPrimaryBrush" ResourceKey="YtmPrimaryBrush" />
             <StaticResource x:Key="GridViewItemFocusVisualSecondaryBrush" ResourceKey="TransparentBrush" />
         </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="ControlCornerRadius" ResourceKey="YtmControlRadius" />
+            <StaticResource x:Key="OverlayCornerRadius" ResourceKey="YtmButtonRadius" />
+            <StaticResource x:Key="ListViewItemCornerRadius" ResourceKey="YtmRowRadius" />
+            <StaticResource x:Key="GridViewItemCornerRadius" ResourceKey="YtmCoverRadius" />
+        </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <StaticResource x:Key="FieldBrush" ResourceKey="YtmBackgroundBrush" />
@@ -52,9 +58,9 @@
     <StaticResource x:Key="QueueRowBrush" ResourceKey="YtmSurfaceBrush" />
     <!-- Autoplay heading: covers the hover and selection fill of its list row, which is for songs -->
     <StaticResource x:Key="QueueHeadingBrush" ResourceKey="YtmPaneBrush" />
-    <StaticResource x:Key="QueueCurrentRowBrush" ResourceKey="YtmContainerBrush" />
+    <StaticResource x:Key="QueueCurrentRowBrush" ResourceKey="YtmPlayingFillBrush" />
     <StaticResource x:Key="ChipBrush" ResourceKey="YtmRaisedBrush" />
-    <SolidColorBrush x:Key="HeadButtonBrush" Color="#3D000000" />
+    <StaticResource x:Key="HeadButtonBrush" ResourceKey="YtmDeepFillBrush" />
 
     <!-- Buttons: solid, taller and bolder, no outlines -->
     <Style x:Key="PillButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
@@ -79,7 +85,8 @@
     <Style x:Key="PillDropDownButtonStyle" TargetType="DropDownButton">
         <Setter Property="Background" Value="{StaticResource YtmRaisedBrush}" />
         <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmFilledEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmFilledEdge}" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmButtonRadius}" />
         <Setter Property="Height" Value="44" />
         <Setter Property="Padding" Value="20,0,16,0" />
@@ -226,7 +233,7 @@
     </Style>
     <!-- Lyrics that follow the song have the cut of the headings -->
     <Style x:Key="LyricsLineTextStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource YtmBandTextBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource YtmHeadingFont}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
         <Setter Property="FontStretch" Value="Expanded" />
@@ -334,6 +341,7 @@
         </Grid>
     </ControlTemplate>
     <Style x:Key="SideNavButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template" Value="{StaticResource SideNavButtonTemplate}" />
         <Setter Property="MinHeight" Value="54" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmNavRadius}" />
@@ -567,7 +575,7 @@
                             </Grid.ColumnDefinitions>
                             <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="16" Fill="Transparent" />
                             <Rectangle Grid.Column="2" Height="4" RadiusX="2" RadiusY="2" Margin="6,0,0,0" VerticalAlignment="Center"
-                                       Fill="{StaticResource YtmRaisedBrush}" />
+                                       Fill="{StaticResource YtmSolidTrackBrush}" />
                             <Rectangle x:Name="HorizontalDecreaseRect" Height="4" Fill="Transparent" />
                             <c:WavyLine x:Name="Wave" Stroke="{StaticResource YtmProgressBrush}" Gap="6" Value="{TemplateBinding Value}"
                                         Maximum="{TemplateBinding Maximum}" />
@@ -627,7 +635,7 @@
     <x:Double x:Key="ScrollBarTopGap">32</x:Double>
     <x:Double x:Key="ScrollBarBottomGap">32</x:Double>
     <!-- Lets through what is below, so it stands out from panes and from the coloured head of an album alike -->
-    <SolidColorBrush x:Key="ScrollBarBrush" Color="{StaticResource YtmTextSecondaryColor}" Opacity="0.4" />
+    <SolidColorBrush x:Key="ScrollBarBrush" Color="{StaticResource YtmTextSecondaryColor}" Opacity="{StaticResource YtmScrollBarOpacity}" />
     <ControlTemplate x:Key="ScrollBarEmptyTemplate" TargetType="RepeatButton">
         <Border Background="Transparent" />
     </ControlTemplate>
@@ -824,6 +832,8 @@
          The song has the tone of the album head -->
     <Style x:Key="TrayPaneStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource YtmPaneBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmPaneEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmPaneEdge}" />
         <Setter Property="CornerRadius" Value="26" />
         <Setter Property="Padding" Value="6" />
     </Style>
@@ -831,18 +841,19 @@
         <Setter Property="Spacing" Value="3" />
     </Style>
     <Style x:Key="TrayNowStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource YtmContainerBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmBandBrush}" />
         <Setter Property="CornerRadius" Value="20" />
         <Setter Property="Padding" Value="14" />
     </Style>
     <CornerRadius x:Key="TrayCoverRadius">6</CornerRadius>
     <Style x:Key="TrayTextStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource YtmBandTextBrush}" />
     </Style>
     <Style x:Key="TrayDividerStyle" TargetType="Border">
         <Setter Property="Visibility" Value="Collapsed" />
     </Style>
     <Style x:Key="TrayItemStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -863,11 +874,11 @@
     </Style>
     <DataTemplate x:Key="NowCoverTemplate" x:DataType="m:Track">
         <Border Margin="12,0,12,12" HorizontalAlignment="Left" VerticalAlignment="Top"
-                CornerRadius="{StaticResource YtmPaneRadius}" Background="{StaticResource YtmContainerBrush}">
+                CornerRadius="{StaticResource YtmPaneRadius}" Background="{StaticResource YtmBandBrush}">
             <c:CoverFrame Frame="12" TextHeight="124" LongTitleSize="28">
                 <!-- Its corners run along those of the pane: 36 - 12 -->
                 <Grid CornerRadius="24" Background="{StaticResource YtmFill10Brush}">
-                    <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="96" Foreground="{StaticResource YtmOnContainerBrush}"
+                    <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="96" Foreground="{StaticResource YtmBandTextBrush}"
                               Visibility="{x:Bind h:Ui.VisibleWithoutCover(Thumbnails)}" />
                     <Image AutomationProperties.AccessibilityView="Raw" Source="{x:Bind h:Ui.SongCover(Thumbnails)}" Stretch="UniformToFill" />
                     <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" Source="{x:Bind h:Ui.LargeCover(Thumbnails, 1024)}" Stretch="UniformToFill" />
@@ -885,7 +896,7 @@
     <Style x:Key="NowNamesStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="18" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource YtmBandTextBrush}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />
     </Style>
@@ -947,7 +958,7 @@
                                 <VisualState x:Name="Pressed" />
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                        <Setter Target="Root.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -969,7 +980,7 @@
 
     <!-- Head of album and playlist pages: a band with the cover on the left -->
     <Style x:Key="HeadPanelStyle" TargetType="Grid">
-        <Setter Property="Background" Value="{StaticResource YtmContainerBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmBandBrush}" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="ColumnSpacing" Value="28" />
         <Setter Property="CornerRadius" Value="0,0,36,36" /> <!-- YtmPaneRadius; the pane cuts the upper corners -->
@@ -1000,7 +1011,7 @@
     </Style>
     <Style x:Key="HeadLineStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="Foreground" Value="{StaticResource YtmOnContainerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource YtmBandTextBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         <Setter Property="MaxLines" Value="1" />

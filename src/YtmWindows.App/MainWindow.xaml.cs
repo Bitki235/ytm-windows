@@ -76,6 +76,7 @@ public sealed partial class MainWindow : Window
         DevSnapshot.Stop();
         ShellPage.Current?.StopTimers();
         MiniPlayerWindow.CloseSilently();
+        _contrast?.Stop();
         _tray.Dispose();
         _taskbarButtons.Dispose();
         _messages.Dispose();
@@ -86,8 +87,41 @@ public sealed partial class MainWindow : Window
         if (installUpdate) App.Services.GetRequiredService<UpdateService>().ApplyOnExit();
     }
 
+    private DispatcherQueueTimer? _contrast;
+
+    /// <summary>
+    /// The contrast theme of Windows was turned on or off or is another one now. As for a change of the design everything is built again, and
+    /// the page that was open comes back. Windows sends several messages and takes a moment until its colours are the new ones.
+    /// </summary>
+    private void FollowContrast()
+    {
+        if (_contrast is null)
+        {
+            _contrast = DispatcherQueue.CreateTimer();
+            _contrast.Interval = TimeSpan.FromMilliseconds(400);
+            _contrast.IsRepeating = false;
+            _contrast.Tick += (_, _) =>
+            {
+                if (IsClosed || Contrast.Current == Designs.ContrastTheme) return;
+                Log.Info($"Contrast theme {(Contrast.IsOn ? "on" : "off")}");
+                var mini = MiniPlayerWindow.IsOpen;
+                ApplyDesign(_settings.Current.Design);
+                switch (RootFrame.Content)
+                {
+                    case ShellPage shell: ShowShell(shell.VM.Account, shell.Place); break;
+                    case OnboardingPage page: page.Reload(); break;
+                    case LoginPage { CanReload: true }: ShowLogin(); break;
+                }
+                if (mini) MiniPlayerWindow.Open();
+            };
+        }
+        _contrast.Stop();
+        _contrast.Start();
+    }
+
     private bool OnMessage(uint message, nint wParam, nint lParam)
     {
+        if (Contrast.IsNews(message) && !IsClosed) FollowContrast();
         const uint WM_ENDSESSION = 0x0016;
         if (message != WM_ENDSESSION || wParam == 0) return false;
         // Windows signs out or shuts down, or an installer wants the files. The process may be gone right after this message, so the
@@ -307,12 +341,14 @@ public sealed partial class MainWindow : Window
         RootFrame.BackStack.Clear();
     }
 
-    public void ShowShell(Account? account)
+    /// <param name="place">Where the user was before the shell had to be built again.</param>
+    public void ShowShell(Account? account, ShellPlace? place = null)
     {
         WarmUp();
         Splash.Visibility = Visibility.Collapsed;
-        RootFrame.Navigate(typeof(ShellPage), account, new DrillInNavigationTransitionInfo());
+        RootFrame.Navigate(typeof(ShellPage), account, place is null ? new DrillInNavigationTransitionInfo() : new SuppressNavigationTransitionInfo());
         RootFrame.BackStack.Clear();
+        if (place is not null) ShellPage.Current?.Restore(place);
     }
 
     /// <summary>Switches to another design. The caller builds the shell again afterwards, see <see cref="Designs.Load"/>.</summary>

@@ -61,7 +61,7 @@
               PointerEntered="Hover_PointerEntered" PointerExited="Hover_PointerExited" PointerCanceled="Hover_PointerExited">
             <FontIcon h:Fade.Late="True" Glyph="{x:Bind PlaceholderGlyph}" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
             <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
-            <Border Height="72" VerticalAlignment="Bottom" Background="{StaticResource CoverCaptionBrush}" />
+            <Border Height="{StaticResource CoverCaptionHeight}" VerticalAlignment="Bottom" Background="{StaticResource CoverCaptionBrush}" />
             <Grid Background="{StaticResource CoverShadeBrush}" h:Fade.Shown="{x:Bind IsHovered, Mode=OneWay}" Visibility="Collapsed">
                 <Button x:Uid="PlayTile" Style="{StaticResource TilePlayButtonStyle}"
                         HorizontalAlignment="Center" VerticalAlignment="Center" Click="Play_Click"
@@ -137,7 +137,8 @@
 
     <!-- Moods, genres and the entries of Explore: button with a coloured stripe on the left -->
     <DataTemplate x:Key="GenreTemplate" x:DataType="vm:ShelfItemViewModel">
-        <Grid Width="210" Height="52" Margin="6" CornerRadius="{StaticResource YtmChipRadius}" Background="{StaticResource YtmFill10Brush}">
+        <Grid Width="210" Height="52" Margin="6" CornerRadius="{StaticResource YtmChipRadius}" Background="{StaticResource YtmFill10Brush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <Border Style="{StaticResource GenreStripeStyle}" Background="{x:Bind GenreBrush}" />
             <TextBlock Text="{x:Bind Title}" Margin="22,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis" MaxLines="1" />
@@ -146,7 +147,8 @@
 
     <!-- Entries at the top of Explore (New releases, Charts, Moods & genres): large light tiles, symbol top left, text bottom left -->
     <DataTemplate x:Key="EntryTemplate" x:DataType="vm:ShelfItemViewModel">
-        <Grid Width="300" Height="104" Margin="6" Padding="18,16" CornerRadius="{StaticResource YtmCardRadius}" Background="{StaticResource YtmFill10Brush}">
+        <Grid Width="300" Height="104" Margin="6" Padding="18,16" CornerRadius="{StaticResource YtmCardRadius}" Background="{StaticResource YtmFill10Brush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <FontIcon Glyph="{x:Bind EntryGlyph}" FontSize="22" HorizontalAlignment="Left" VerticalAlignment="Top"
                       Foreground="{StaticResource YtmTextBrush}" />
             <TextBlock Text="{x:Bind Title}" FontSize="16" FontWeight="Medium" VerticalAlignment="Bottom"

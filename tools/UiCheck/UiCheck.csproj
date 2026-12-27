@@ -7,7 +7,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- Runs inside the app, see StartupHook -->
+    <ProjectReference Include="Pretend\Pretend.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <!-- For what the classes above do not know: headings, and messages for screen readers -->
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />

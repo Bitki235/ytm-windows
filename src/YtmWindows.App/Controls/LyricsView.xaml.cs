@@ -690,6 +690,9 @@ public sealed partial class LyricsView : UserControl
         }
     }
 
+    /// <summary>A contrast theme: every line in full, the mark alone says which one is sung.</summary>
+    private readonly bool _contrast = Contrast.IsOn;
+
     /// <summary>Opacity of a line: white while it is sung, dimmed otherwise; brighter while the user looks around.</summary>
     private void Dim(Line line, TimeSpan duration, TimeSpan delay = default)
     {
@@ -697,6 +700,7 @@ public sealed partial class LyricsView : UserControl
         var distance = _lines.IndexOf(line) - _current;
         var opacity = _look switch
         {
+            _ when _contrast => 1f,
             // Smaller than the line being sung and below it, so they can be brighter; the next one can be read ahead
             Look.Mark => distance == 0 || line.Hovered ? 1f : _browsing ? 0.8f : distance < 0 ? 0.42f : distance == 1 ? 0.86f : distance == 2 ? 0.7f : 0.58f,
             Look.Depth => distance == 0 ? 1f : line.IsBreak ? 0f : line.Hovered ? 0.9f : _browsing ? 0.75f : distance < 0 ? 0.42f : 0.62f,

@@ -16,9 +16,13 @@
             <StaticResource x:Key="ControlCornerRadius" ResourceKey="YtmControlRadius" />
             <StaticResource x:Key="OverlayCornerRadius" ResourceKey="YtmButtonRadius" />
         </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+            <StaticResource x:Key="ControlCornerRadius" ResourceKey="YtmControlRadius" />
+            <StaticResource x:Key="OverlayCornerRadius" ResourceKey="YtmButtonRadius" />
+        </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <SolidColorBrush x:Key="ThumbOnBrush" Color="#FFFF5A70" />
+    <StaticResource x:Key="ThumbOnBrush" ResourceKey="YtmLikedBrush" />
     <StaticResource x:Key="ThumbOnFillBrush" ResourceKey="ThumbOnBrush" />
     <StaticResource x:Key="CardBrush" ResourceKey="YtmFill8Brush" />
     <StaticResource x:Key="NowPanelBrush" ResourceKey="TransparentBrush" />
@@ -28,7 +32,7 @@
     <!-- Menu of the symbol in the notification area: its entries lie 4 inside like those of all menus, so 18 - 1 - 4 -->
     <Style x:Key="TrayPaneStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill15Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrayEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmButtonRadius}" />
     </Style>
@@ -38,9 +42,10 @@
     <Style x:Key="TrayDividerStyle" TargetType="Border">
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="15,0,15,4" />
-        <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="Background" Value="{StaticResource YtmLineBrush}" />
     </Style>
     <Style x:Key="TrayItemStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="36" />
@@ -52,9 +57,8 @@
     </Style>
 
     <!-- Fills instead of outlines -->
-    <SolidColorBrush x:Key="SoftFillBrush" Color="#1CFFFFFF" />
     <Style x:Key="PillOutlineButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
-        <Setter Property="Background" Value="{StaticResource SoftFillBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmSoftFillBrush}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="FontSize" Value="13" />
@@ -100,9 +104,10 @@
     <!-- Rows of songs with a hairline between them -->
     <Style x:Key="RowLineStyle" TargetType="Border">
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill8Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmHairlineBrush}" />
     </Style>
     <Style x:Key="TrackRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="6,0,12,0" />
@@ -120,7 +125,7 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="Background" Value="{StaticResource SoftFillBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmSoftFillBrush}" />
     </Style>
     <Style x:Key="ShelfArrowStyle" TargetType="Button" BasedOn="{StaticResource CircleIconButtonStyle}">
         <Setter Property="Width" Value="28" />
@@ -192,6 +197,7 @@
         <Setter Property="FontSize" Value="17" />
     </Style>
     <Style x:Key="SideNavButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmNavRadius}" />
         <Setter Property="Padding" Value="10,0" />
@@ -221,6 +227,7 @@
         <Setter Property="Visibility" Value="Collapsed" />
     </Style>
     <Style x:Key="SidePlaylistItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="Margin" Value="8,0" />
@@ -237,7 +244,7 @@
     <Style x:Key="PlayerBarFillStyle" TargetType="Border">
         <Setter Property="Margin" Value="-14,0" />
         <Setter Property="Background" Value="{StaticResource YtmPlayerBarBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmLineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmPlayerBarRadius}" />
     </Style>
@@ -325,7 +332,7 @@
         <Setter Property="CornerRadius" Value="22" />
         <Setter Property="Background" Value="{StaticResource YtmRaisedBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmLineBrush}" />
     </Style>
 
     <!-- Progress line: rounded, 4 px, 6 on hover -->
@@ -344,7 +351,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Rectangle x:Name="HorizontalTrackRect" RenderTransformOrigin="0.5,0.5" Grid.ColumnSpan="3" Height="4" RadiusX="2" RadiusY="2" VerticalAlignment="Center"
-                                       Fill="{StaticResource YtmFill20Brush}">
+                                       Fill="{StaticResource YtmTrackBrush}">
                                 <Rectangle.RenderTransform>
                                     <ScaleTransform x:Name="TrackSize" />
                                 </Rectangle.RenderTransform>
@@ -497,7 +504,7 @@
         <Setter Property="Width" Value="38" />
         <Setter Property="Height" Value="38" />
         <Setter Property="CornerRadius" Value="19" />
-        <Setter Property="Background" Value="{StaticResource SoftFillBrush}" />
+        <Setter Property="Background" Value="{StaticResource YtmSoftFillBrush}" />
     </Style>
     <Style x:Key="HeadPlayButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
         <Setter Property="Height" Value="38" />
@@ -582,7 +589,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid x:Name="Root" Background="Transparent">
-                        <Border x:Name="Fill" h:Marks.Slides="True" CornerRadius="13" Background="#2BFFFFFF" Opacity="0" />
+                        <Border x:Name="Fill" h:Marks.Slides="True" CornerRadius="13" Background="{StaticResource YtmTabFillBrush}" Opacity="0" />
                         <ContentPresenter x:Name="ContentPresenter" Content="{TemplateBinding Content}"
                                           ContentTemplate="{TemplateBinding ContentTemplate}"
                                           Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
@@ -598,7 +605,7 @@
                                 <VisualState x:Name="Pressed" />
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                        <Setter Target="Root.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -606,7 +613,7 @@
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
                                         <Setter Target="Fill.Opacity" Value="1" />
-                                        <Setter Target="ContentPresenter.Foreground" Value="{StaticResource YtmTextBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="{StaticResource YtmTabTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked" />

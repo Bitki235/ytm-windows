@@ -133,6 +133,8 @@ public sealed partial class OnboardingPage : Page
     }
 
     /// <summary>XAML reads colours and texts only while it loads, so the page is built again (see <see cref="Designs.Load"/>).</summary>
+    public void Reload() => Reload(() => { });
+
     private void Reload(Action change)
     {
         var args = new OnboardingArgs(SettingsStep.Visibility == Visibility.Visible, _pictures, IsReload: true);

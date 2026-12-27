@@ -97,7 +97,8 @@ public static class DevSnapshot
             try
             {
                 if (window.AppWindow.IsVisible) await SaveAsync(root, path);
-                await SaveTrayAsync(path);
+                await SaveOtherAsync(Tray?.Invoke(), path, "tray");
+                await SaveOtherAsync(Mini?.Invoke(), path, "mini");
             }
             catch (Exception e) { Core.Log.Error("Snapshot failed", e); }
             finally { busy = false; }
@@ -109,12 +110,14 @@ public static class DevSnapshot
 
     /// <summary>What <see cref="TrayWindow"/> shows, as a file of its own beside the picture of the window (<c>…-tray.png</c>).</summary>
     public static Func<FrameworkElement?>? Tray { get; set; }
+    /// <summary>The same for the miniplayer (<c>…-mini.png</c>).</summary>
+    public static Func<FrameworkElement?>? Mini { get; set; }
 
-    private static async Task SaveTrayAsync(string path)
+    private static async Task SaveOtherAsync(FrameworkElement? shown, string path, string name)
     {
-        if (Tray?.Invoke() is not { ActualWidth: > 0, Opacity: 1 } content) return;
+        if (shown is not { ActualWidth: > 0, Opacity: 1 } content) return;
         var (pixels, width, height) = await RenderAsync(content);
-        await WriteAsync(pixels, width, height, content.XamlRoot.RasterizationScale, Path.ChangeExtension(path, null) + "-tray.png");
+        await WriteAsync(pixels, width, height, content.XamlRoot.RasterizationScale, $"{Path.ChangeExtension(path, null)}-{name}.png");
     }
 
     private static async Task<(byte[] Pixels, int Width, int Height)> RenderAsync(UIElement element)

@@ -10,7 +10,8 @@ namespace YtmWindows.App.Helpers;
 
 /// <summary>
 /// Loads the chosen design into the app resources. A design is one file in Styles/Designs with colours, corners, fonts
-/// and the measures of the frame; Styles/Theme.xaml and Styles/Templates.xaml build the control styles from it.
+/// and the measures of the frame; Styles/Theme.xaml and Styles/Templates.xaml build the control styles from it. Styles/Contrast
+/// stands between them: with a contrast theme of Windows it replaces the colours of any design.
 /// </summary>
 public static class Designs
 {
@@ -24,6 +25,7 @@ public static class Designs
     /// </summary>
     public static void Load(AppDesign design)
     {
+        ContrastTheme = Contrast.Current;
         var merged = Application.Current.Resources.MergedDictionaries;
         // The new files go on top and the old ones leave at the end: controls on screen look up resources in between, and a
         // key that is missing for a moment ends the app
@@ -31,8 +33,9 @@ public static class Designs
         // One after the other: each file looks up its StaticResources in the ones that are already there, also those in
         // its templates
         var values = Add(new ResourceDictionary { Source = new Uri($"ms-appx:///Styles/Designs/{design}.xaml") });
+        var contrast = Add(new ResourceDictionary { Source = new Uri($"ms-appx:///Styles/Contrast/{(Contrast.IsOn ? "On" : "Off")}.xaml") });
         var theme = Add(new ResourceDictionary { Source = new Uri("ms-appx:///Styles/Theme.xaml") });
-        _loaded = [values, theme];
+        _loaded = [values, contrast, theme];
         if (DemoMode.IsWindows10)
         {
             var symbols = new FontFamily("Segoe MDL2 Assets");
@@ -69,6 +72,9 @@ public static class Designs
             return dictionary;
         }
     }
+
+    /// <summary>The contrast theme of Windows the app was last coloured for, see <see cref="Contrast.Current"/>.</summary>
+    public static string ContrastTheme { get; private set; } = "";
 
     /// <summary>Segoe UI Variable only comes with Windows 11; the next one in the list takes over.</summary>
     private static FontFamily OldFont(string key) => new(Get<FontFamily>(key).Source.Split(',')[^1]);

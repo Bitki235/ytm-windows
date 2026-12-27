@@ -41,7 +41,7 @@ public sealed partial class CaptionButtons : UserControl
         {
             button.Foreground = Ui.AppBrush("YtmTextBrush");
             button.CornerRadius = Designs.Get<CornerRadius>("YtmIconButtonRadius");
-            if (button != CloseButton) button.BorderBrush = Ui.AppBrush("YtmFill10Brush");
+            button.BorderBrush = Ui.AppBrush(button == CloseButton ? "CloseHoverBrush" : "YtmFill10Brush");
         }
     }
 

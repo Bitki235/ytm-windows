@@ -8,10 +8,10 @@ using System.Windows.Media.Imaging;
 internal sealed class AppCopy : IDisposable
 {
     private readonly Process _process;
-    private readonly string _picture;
+    private readonly string _picture, _contrast;
     public Keyboard Keyboard { get; }
 
-    public AppCopy(string exe, string demo, string folder, string design, string language, IEnumerable<string> variables)
+    public AppCopy(string exe, string demo, string folder, string design, string language, string contrast, IEnumerable<string> variables)
     {
         var data = Path.Combine(folder, "data");
         if (Directory.Exists(data)) Directory.Delete(data, true);
@@ -29,6 +29,10 @@ internal sealed class AppCopy : IDisposable
             var parts = variable.Split('=', 2);
             start.Environment[parts[0]] = parts[1];
         }
+        _contrast = Path.Combine(folder, "contrast.txt");
+        File.WriteAllText(_contrast, contrast);
+        start.Environment["UICHECK_CONTRAST"] = _contrast;
+        start.Environment["DOTNET_STARTUP_HOOKS"] = Path.Combine(AppContext.BaseDirectory, "Pretend.dll");
         _process = Process.Start(start)!;
         for (var i = 0; i < 200 && Windows().Count == 0; i++) Pause(50);
         Keyboard = new Keyboard(GetWindowThreadProcessId(Windows()[0], out _));
@@ -62,6 +66,35 @@ internal sealed class AppCopy : IDisposable
         SetWindowPos(window, 0, 0, 0, (int)(width * scale), (int)(height * scale), 0x16); // no move, no other order, no activation
     }
 
+    /// <summary>As if somebody chose another contrast theme in the settings of Windows. Only the windows of this copy hear of it.</summary>
+    public void SetContrast(string theme)
+    {
+        File.WriteAllText(_contrast, theme);
+        foreach (var window in Windows())
+        {
+            PostMessage(window, WM_SYSCOLORCHANGE, 0, 0);
+            PostMessage(window, WM_SETTINGCHANGE, SPI_SETHIGHCONTRAST, 0);
+            PostMessage(window, WM_THEMECHANGED, 0, 0);
+        }
+    }
+
+    private const uint WM_SYSCOLORCHANGE = 0x15, WM_SETTINGCHANGE = 0x1A, WM_THEMECHANGED = 0x31A;
+    private const nint SPI_SETHIGHCONTRAST = 0x43;
+
+    /// <summary>On the desktop of the user (<c>--here</c>): the app keeps its windows out of sight there and takes no keys.</summary>
+    private readonly bool _isCloaked = Desktop.IsOfUser;
+
+    private static List<nint> Contents(nint window)
+    {
+        var found = new List<nint>();
+        EnumChildWindows(window, (child, _) =>
+        {
+            if (ClassOf(child).Contains("SiteBridge", StringComparison.Ordinal)) found.Add(child);
+            return true;
+        }, 0);
+        return found;
+    }
+
     /// <summary>Everything a screen reader can get to, in all windows of the app.</summary>
     public List<Item> Items()
     {
@@ -89,8 +122,10 @@ internal sealed class AppCopy : IDisposable
                 {
                     using (request.Activate())
                     {
-                        items.AddRange(AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, Automation.ControlViewCondition)
-                            .Cast<AutomationElement>().Select(e => new Item(e)));
+                        // A cloaked window shows nothing to screen readers, the XAML content inside does
+                        foreach (var part in _isCloaked ? Contents(window) : [window])
+                            items.AddRange(AutomationElement.FromHandle(part).FindAll(TreeScope.Descendants, Automation.ControlViewCondition)
+                                .Cast<AutomationElement>().Select(e => new Item(e)));
                     }
                     break;
                 }
@@ -115,8 +150,15 @@ internal sealed class AppCopy : IDisposable
     }
 
     /// <summary>The picture the app saves of itself, one that was begun after now.</summary>
-    public void Shoot(string file)
+    /// <param name="part"><c>mini</c> or <c>tray</c> for the window of that name instead of the main one.</param>
+    public void Shoot(string file, string part = "")
     {
+        if (part.Length > 0)
+        {
+            Pause(1200); // these come after the main window
+            File.Copy(Path.ChangeExtension(_picture, null) + $"-{part}.png", file, true);
+            return;
+        }
         var now = DateTime.UtcNow;
         for (var seen = 0; seen < 2;) // the first one may show the moment before
         {
@@ -168,9 +210,11 @@ internal sealed class AppCopy : IDisposable
 
     private delegate bool Found(nint window, nint unused);
     [DllImport("user32.dll")] private static extern bool EnumWindows(Found found, nint unused);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint parent, Found found, nint unused);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint window, StringBuilder name, int length);
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")] private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern bool GetClientRect(nint window, out Rect rect);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
