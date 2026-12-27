@@ -46,7 +46,7 @@ public class AccessibilityTests
                      let path = Path.GetRelativePath(App(), file).Replace('\\', '/')
                      where !path.StartsWith("bin/") && !path.StartsWith("obj/") && !path.StartsWith("Styles/Designs/") && path != "Styles/Contrast/Off.xaml"
                      from element in XDocument.Load(file).Descendants()
-                     // With a contrast theme these make way for those of Windows
+                         // With a contrast theme these make way for those of Windows
                      where !element.Ancestors().Any(a => (string?)a.Attribute(X + "Key") == "Default")
                      where element.Attributes().Any(a => a.Value.StartsWith('#') && a.Value.Length is 7 or 9)
                      select $"{path}: {element}");
