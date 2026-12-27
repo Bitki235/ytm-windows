@@ -237,6 +237,12 @@ Done in 0.8.0:
 - [x] Control the app with the YouTube Music app on a phone (test, tried with an iPhone)
 - [x] Translate the remaining German code comments into English
 
+Done in 0.9.0:
+
+- [x] Nothing to install by hand: the app gets Deno by itself
+- [x] Keep playing in the notification area, and run only once
+- [x] Get over a lost connection
+
 Next:
 
 - [ ] Signed installer and app, so SmartScreen no longer warns

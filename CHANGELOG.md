@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
 ### Added
 
 - Nothing has to be installed by hand any more: if the PC has neither a current Deno nor Node.js, which yt-dlp needs for YouTube,
@@ -365,7 +367,8 @@ First public release.
 - Automatic updates from GitHub releases, installed on restart or when the app closes; can be turned
   off in the settings.
 
-[Unreleased]: https://github.com/thiomains/ytm-windows/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/thiomains/ytm-windows/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/thiomains/ytm-windows/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/thiomains/ytm-windows/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/thiomains/ytm-windows/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/thiomains/ytm-windows/compare/v0.6.1...v0.7.0
