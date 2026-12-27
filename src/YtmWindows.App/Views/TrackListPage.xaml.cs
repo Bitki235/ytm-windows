@@ -100,8 +100,16 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
             foreach (var button in HeadButtons.Children.OfType<Button>().Where(b => b != HeadPlayButton))
                 if (button.Content is StackPanel { Children: [_, TextBlock name] }) name.Visibility = Visibility.Collapsed;
             if (HeadPlayButton.Content is StackPanel { Children: [_, TextBlock play] }) play.Visibility = Ui.Visible(!_tiny);
-            if (_tiny) HeadPlayButton.MinWidth = 56;
-            else HeadPlayButton.ClearValue(MinWidthProperty);
+            if (_tiny)
+            {
+                HeadPlayButton.MinWidth = 48;
+                HeadPlayButton.Padding = new Thickness(12, 0, 12, 0);
+                HeadButtons.Spacing = 4;
+                return;
+            }
+            HeadPlayButton.ClearValue(MinWidthProperty);
+            HeadPlayButton.ClearValue(PaddingProperty);
+            HeadButtons.ClearValue(StackPanel.SpacingProperty);
             return;
         }
         if (small > 0)
