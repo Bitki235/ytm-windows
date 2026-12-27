@@ -52,7 +52,7 @@ public sealed partial class QueuePanel : UserControl
         // The three tabs have to stand side by side, so they only grow as far as the panel does
         var scale = Ui.TextScale;
         if (scale > 1)
-            foreach (var tab in Tabs.Children.OfType<RadioButton>()) tab.FontSize *= (1 + (scale - 1) * 0.15) / scale;
+            foreach (var tab in Tabs.Children.OfType<RadioButton>()) tab.FontSize *= (1 + (scale - 1) * 0.04) / scale;
         _autoplay = new AutoplayHeaderViewModel(_playback);
         List.ItemsSource = _rows;
         RowKeys.MoveOnArrows(List, MoveRow);

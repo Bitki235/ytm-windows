@@ -99,17 +99,9 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
             // Round buttons, only the one of play names itself
             foreach (var button in HeadButtons.Children.OfType<Button>().Where(b => b != HeadPlayButton))
                 if (button.Content is StackPanel { Children: [_, TextBlock name] }) name.Visibility = Visibility.Collapsed;
-            if (HeadPlayButton.Content is StackPanel { Children: [_, TextBlock play] }) play.Visibility = Ui.Visible(!_tiny);
-            if (_tiny)
-            {
-                HeadPlayButton.MinWidth = 48;
-                HeadPlayButton.Padding = new Thickness(12, 0, 12, 0);
-                HeadButtons.Spacing = 4;
-                return;
-            }
-            HeadPlayButton.ClearValue(MinWidthProperty);
-            HeadPlayButton.ClearValue(PaddingProperty);
-            HeadButtons.ClearValue(StackPanel.SpacingProperty);
+            Compact(false);
+            HeadButtons.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Compact(HeadButtons.DesiredSize.Width > room);
             return;
         }
         if (small > 0)
@@ -172,6 +164,22 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     private (double Lines, int Names) TextForm() => (
         Math.Round(HeadTitle.DesiredSize.Height / (HeadTitle.LineHeight > 0 ? HeadTitle.LineHeight : HeadTitle.FontSize * 1.33)),
         HeadButtons.Children.OfType<Button>().Count(b => b.Content is StackPanel { Children: [_, TextBlock { Visibility: Visibility.Visible }] }));
+
+    /// <summary>The round buttons beside play, if they would not all fit otherwise.</summary>
+    private void Compact(bool compact)
+    {
+        if (HeadPlayButton.Content is StackPanel { Children: [_, TextBlock play] }) play.Visibility = Ui.Visible(!compact);
+        if (compact)
+        {
+            HeadPlayButton.MinWidth = 48;
+            HeadPlayButton.Padding = new Thickness(12, 0, 12, 0);
+            HeadButtons.Spacing = 4;
+            return;
+        }
+        HeadPlayButton.ClearValue(MinWidthProperty);
+        HeadPlayButton.ClearValue(PaddingProperty);
+        HeadButtons.ClearValue(StackPanel.SpacingProperty);
+    }
 
     /// <summary>
     /// Every button has to stay in sight. Without room first the names go, except the one of play, then that one too, and at
