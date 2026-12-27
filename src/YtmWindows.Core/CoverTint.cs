@@ -36,12 +36,25 @@ public static class CoverTint
 
     /// <summary>
     /// The gradient colour for a cover colour: same hue, saturation capped, lightness kept between
-    /// <see cref="MinLightness"/> and <see cref="MaxLightness"/> so white text stays readable on it.
+    /// <see cref="MinLightness"/> and <see cref="MaxLightness"/> so white text stays readable on it. Yellow, green and turquoise look
+    /// lighter than other hues of the same lightness; they get darker until the grey texts can be read as well.
     /// </summary>
     public static (byte R, byte G, byte B) Tone(byte r, byte g, byte b)
     {
         var (h, s, l) = ToHsl(r, g, b);
-        return FromHsl(h, Math.Min(s, MaxSaturation), Math.Clamp(l, MinLightness, MaxLightness));
+        s = Math.Min(s, MaxSaturation);
+        l = Math.Clamp(l, MinLightness, MaxLightness);
+        var tone = FromHsl(h, s, l);
+        while (SecondaryContrast(tone) < 4.5) tone = FromHsl(h, s, l -= 0.005);
+        return tone;
+    }
+
+    /// <summary>Contrast (WCAG 2; 4.5 is AA) of the texts in second place, which are white with 65 % in the paler of the designs with a wash.</summary>
+    internal static double SecondaryContrast((byte R, byte G, byte B) tone)
+    {
+        return new Rgb(Mix(tone.R), Mix(tone.G), Mix(tone.B)).Contrast(new(tone.R, tone.G, tone.B));
+
+        static byte Mix(byte below) => (byte)Math.Round(0.65 * 255 + 0.35 * below);
     }
 
     /// <summary>Gradient colour straight from a BGRA picture.</summary>

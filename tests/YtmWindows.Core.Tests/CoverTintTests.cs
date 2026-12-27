@@ -25,6 +25,19 @@ public class CoverTintTests
     [Fact]
     public void Dominant_of_nothing_is_black() => Assert.Equal((0, 0, 0), CoverTint.Dominant([]));
 
+    [Fact]
+    public void Grey_texts_can_be_read_on_every_tone()
+    {
+        for (var r = 0; r <= 255; r += 15)
+            for (var g = 0; g <= 255; g += 15)
+                for (var b = 0; b <= 255; b += 15)
+                    Assert.True(CoverTint.SecondaryContrast(CoverTint.Tone((byte)r, (byte)g, (byte)b)) >= 4.5, $"{r}, {g}, {b}");
+    }
+
+    [Fact]
+    public void Dark_hues_keep_their_lightness() =>
+        Assert.Equal(CoverTint.MaxLightness, CoverTint.ToHsl(CoverTint.Tone(200, 60, 60).R, CoverTint.Tone(200, 60, 60).G, CoverTint.Tone(200, 60, 60).B).L, 2);
+
     [Theory]
     [InlineData(255, 0, 0)]
     [InlineData(250, 240, 120)]
@@ -34,7 +47,7 @@ public class CoverTintTests
     {
         var (tr, tg, tb) = CoverTint.Tone(r, g, b);
         var (_, s, l) = CoverTint.ToHsl(tr, tg, tb);
-        Assert.InRange(l, CoverTint.MinLightness - 0.01, CoverTint.MaxLightness + 0.01);
+        Assert.InRange(l, 0, CoverTint.MaxLightness + 0.01);
         Assert.True(s <= CoverTint.MaxSaturation + 0.01);
     }
 

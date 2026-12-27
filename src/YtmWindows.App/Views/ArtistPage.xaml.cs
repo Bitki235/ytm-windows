@@ -73,7 +73,8 @@ public sealed partial class ArtistPage : Page, IReloads
 
     /// <summary>
     /// Header image through composition, because only that has an opacity mask: the image becomes transparent
-    /// towards the bottom and so fades into the Mica.
+    /// towards the bottom and so fades into the page, soon enough that name and description can be read on a light one. Not with a
+    /// contrast theme: the texts would stand on a picture.
     /// </summary>
     private void SetBanner(string? url)
     {
@@ -111,7 +112,7 @@ public sealed partial class ArtistPage : Page, IReloads
         mask.StartPoint = new Vector2(0, 0);
         mask.EndPoint = new Vector2(0, 1);
         mask.ColorStops.Add(compositor.CreateColorGradientStop(0f, ColorHelper.FromArgb(230, 255, 255, 255)));
-        mask.ColorStops.Add(compositor.CreateColorGradientStop(0.5f, ColorHelper.FromArgb(150, 255, 255, 255)));
+        mask.ColorStops.Add(compositor.CreateColorGradientStop(0.4f, ColorHelper.FromArgb(120, 255, 255, 255)));
         mask.ColorStops.Add(compositor.CreateColorGradientStop(1f, ColorHelper.FromArgb(0, 255, 255, 255)));
 
         var brush = compositor.CreateMaskBrush();
