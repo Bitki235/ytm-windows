@@ -153,7 +153,19 @@ public static class DevSnapshot
             var (top, topWidth, topHeight) = await RenderAsync(child);
             Blend(pixels, width, height, top, topWidth, topHeight, (int)Math.Round(place.X * scale), (int)Math.Round(place.Y * scale));
         }
+        // What waits beyond the edge of the window is in the picture of the root as well
+        var size = root.XamlRoot.Size;
+        (pixels, width, height) = Crop(pixels, width, height, (int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale));
         await WriteAsync(pixels, width, height, scale, path);
+    }
+
+    private static (byte[] Pixels, int Width, int Height) Crop(byte[] pixels, int width, int height, int maxWidth, int maxHeight)
+    {
+        if (width <= maxWidth && height <= maxHeight) return (pixels, width, height);
+        var (newWidth, newHeight) = (Math.Min(width, maxWidth), Math.Min(height, maxHeight));
+        var cropped = new byte[newWidth * newHeight * 4];
+        for (var y = 0; y < newHeight; y++) System.Buffer.BlockCopy(pixels, y * width * 4, cropped, y * newWidth * 4, newWidth * 4);
+        return (cropped, newWidth, newHeight);
     }
 
     private static async Task WriteAsync(byte[] pixels, int width, int height, double scale, string path)

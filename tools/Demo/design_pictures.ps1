@@ -5,7 +5,7 @@
 #   dotnet build YtmWindows.slnx
 #   powershell -File tools/Demo/design_pictures.ps1
 #
-# The window opens behind all others and plays silence. Needs Windows PowerShell or PowerShell 7 on Windows.
+# Nothing appears on the screen, and it plays silence. Needs Windows PowerShell or PowerShell 7 on Windows.
 param(
     [string]$App,
     [string]$Demo,
@@ -28,18 +28,47 @@ Add-Type -Namespace Win -Name Api -MemberDefinition @"
 [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
 [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 "@
+Add-Type @"
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public static class AppWindow {
+    delegate bool Found(IntPtr window, IntPtr unused);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Found found, IntPtr unused);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Found found, IntPtr unused);
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int process);
+    [DllImport("user32.dll")] static extern int GetClassName(IntPtr window, StringBuilder name, int length);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    static bool Is(IntPtr window, string part) { var name = new StringBuilder(99); GetClassName(window, name, 99); return name.ToString().Contains(part); }
+    public static IntPtr Of(int process) {
+        var main = IntPtr.Zero;
+        EnumWindows((window, _) => {
+            int owner; GetWindowThreadProcessId(window, out owner);
+            if (owner == process && IsWindowVisible(window) && Is(window, "WinUIDesktop")) main = window;
+            return true;
+        }, IntPtr.Zero);
+        return main;
+    }
+    // The window is cloaked and hidden from UI Automation, the XAML content inside it is not
+    public static IntPtr[] Contents(IntPtr window) {
+        var list = new List<IntPtr>();
+        EnumChildWindows(window, (child, _) => { if (Is(child, "SiteBridge")) list.Add(child); return true; }, IntPtr.Zero);
+        return list.ToArray();
+    }
+}
+"@
 [Win.Api]::SetThreadDpiAwarenessContext(-4) | Out-Null # real pixels on every screen
 $automation = [System.Windows.Automation.AutomationElement]
 $App = (Resolve-Path $App).Path
 $Demo = (Resolve-Path $Demo).Path
 $Out = (New-Item -ItemType Directory -Force $Out).FullName
 
-function Invoke-ByName($window, [string]$name) {
+function Invoke-ByName([IntPtr]$window, [string]$name) {
     $condition = New-Object System.Windows.Automation.PropertyCondition($automation::IsInvokePatternAvailableProperty, $true)
-    foreach ($element in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
-        if ($element.Current.Name -like "$name*") {
-            $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            return $true
+    foreach ($content in [AppWindow]::Contents($window)) {
+        foreach ($element in $automation::FromHandle($content).FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
+            if ($element.Current.Name -like "$name*") {
+                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                return $true
+            }
         }
     }
     return $false
@@ -59,14 +88,13 @@ foreach ($design in $Designs) {
         $started = $false
         for ($i = 0; $i -lt 40 -and -not $started; $i++) {
             Start-Sleep -Milliseconds 500
-            $process.Refresh()
-            if ($process.MainWindowHandle -eq 0) { continue }
-            $started = Invoke-ByName $automation::FromHandle($process.MainWindowHandle) $Song
+            $window = [AppWindow]::Of($process.Id)
+            if ($window -ne [IntPtr]::Zero) { $started = Invoke-ByName $window $Song }
         }
         if (-not $started) { throw "$design`: '$Song' did not show up" }
-        $scale = [Win.Api]::GetDpiForWindow($process.MainWindowHandle) / 96
+        $scale = [Win.Api]::GetDpiForWindow($window) / 96
         # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-        [Win.Api]::SetWindowPos($process.MainWindowHandle, 0, 0, 0, $WindowWidth * $scale, $WindowHeight * $scale, 0x16) | Out-Null
+        [Win.Api]::SetWindowPos($window, 0, 0, 0, $WindowWidth * $scale, $WindowHeight * $scale, 0x16) | Out-Null
         # Until the song plays; after that the colours of the cover still move in
         for ($i = 0; -not (Select-String "$data\log.txt" -Pattern "MediaOpened" -Quiet); $i++) {
             if ($i -ge 40) { throw "$design`: the song does not play" }
