@@ -339,7 +339,9 @@
     <Style x:Key="PlayerSeekSliderStyle" TargetType="Slider">
         <Setter Property="IsThumbToolTipEnabled" Value="False" />
         <Setter Property="ManipulationMode" Value="None" />
-        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-6,0" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">

@@ -89,7 +89,9 @@ playlists and listening history.
 
 - Every interactive element and every list item needs an accessible name (`AutomationProperties.Name`) so screen readers read it properly.
 - Everything must work with the keyboard alone, with visible focus.
-- Use theme resources, not fixed colours, so high contrast and dark mode work.
+- Use theme resources, not fixed colours, so that the contrast themes of Windows work.
+- Try a new page with `tools/UiCheck`: names, keyboard, a contrast theme and text at 200 %, without changing the settings of your computer
+  (see [docs/architecture.md](docs/architecture.md#accessibility)).
 - Aim for [WCAG 2.2](https://www.w3.org/TR/WCAG22/) AA and follow the [Windows accessibility guidance](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-overview).
 
 ## Translations

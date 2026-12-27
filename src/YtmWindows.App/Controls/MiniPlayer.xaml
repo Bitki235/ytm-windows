@@ -92,7 +92,7 @@
 
         <!-- Red progress line along the bottom edge, edge to edge (6D.14); 12 high to hit, the line sits at the bottom -->
         <Slider x:Uid="Position" x:Name="SeekSlider" Style="{StaticResource ProgressLineSliderStyle}" VerticalAlignment="Bottom"
-                Height="12" Margin="0,0,0,-5" Minimum="0" StepFrequency="1" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}"
+                Height="12" Margin="0,0,0,-5" FocusVisualMargin="4,-4,4,6" Minimum="0" StepFrequency="1" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}"
                 Maximum="{x:Bind Player.DurationSeconds, Mode=OneWay}" ValueChanged="Seek_ValueChanged" GotFocus="Seek_GotFocus" />
     </Grid>
 </UserControl>

@@ -9,6 +9,7 @@
 | `src/YtmWindows.Setup` | The windows for installing and uninstalling (WPF on the .NET Framework 4.8) around Velopack |
 | `tests/YtmWindows.Core.Tests` | xUnit tests for Core, using JSON fixtures |
 | `tools/FixtureDump` | Developer tool that records API responses (not part of the solution) |
+| `tools/UiCheck` | Uses the app with the keyboard and reads it like a screen reader, unseen (not part of the solution) |
 
 ## Conventions
 
@@ -296,8 +297,9 @@ Shapes: covers 8 px corner radius (4 px in rows), chips 8 px, pill buttons fully
 
 ### Designs
 
-`Helpers/Designs.Load` puts three dictionaries into the app resources, in this order: the design file (colours, corners,
-fonts, measures of the frame), `Styles/Theme.xaml` (control styles made from these values) and `Styles/Templates.xaml`.
+`Helpers/Designs.Load` puts these dictionaries into the app resources, in this order: the design file (colours, corners,
+fonts, measures of the frame), a file of `Styles/Contrast` (see [Accessibility](#accessibility)), `Styles/Theme.xaml` (control styles made
+from these values) and `Styles/Templates.xaml`.
 Pages and styles are the same for all designs. They read their values while XAML loads, so a change in the settings
 swaps the dictionaries and builds the shell again (`MainWindow.ApplyDesign`, then `ShowShell`); playback goes on.
 
@@ -504,6 +506,59 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   would run for more than half a second on top of that.
 - **Player page**: `YtmPlayerPageRise` 0 slides it up over the full height. Where the colours of the window show through it
   (Floating) the page below makes way first, and it only rises a little.
+
+## Accessibility
+
+**Screen readers.** A button that shows a state only by its colour or symbol is a `Controls/StateButton`: it says on or off, selected, or open or
+closed. The state comes from `h:Connected.IsSelected` or from a `ThumbIcon` inside. Rows are read with `ToString()` of their item, which also
+says that a song is playing. Pictures beside their title have `AccessibilityView="Raw"` (`Ui.Unread` in code). What changes away from the focus
+goes through `Helpers/Speech`; an `InfoBar` only speaks by itself when it opens. `AccessibilityTests` finds the usual omissions.
+
+**Keyboard.** `Helpers/PageFocus` takes the focus along to a new page and back to the entry it came from, but not after a click with the mouse.
+`ShellPage.CoverPage` takes away what lies below the player page. F6 goes through the areas (`NextArea`), notices first. Lists that can be sorted
+need `RowKeys.MoveOnArrows`: WinUI moves the row on Alt+Shift+arrow by itself, but tells nobody. An overlay that closes gives the focus back to
+the button it came from.
+
+**Contrast themes.** One solution for all designs. `Styles/Contrast` stands between the design and the shared styles: `Off.xaml` has the
+roles that a contrast theme has to change (edges around fills, see-through fills, shades on covers), `On.xaml` the same keys and the colours of the
+design with nothing but the colours of the system. So a style must not contain a colour; if it needs one, add a key to both files, or to the design
+files if the designs differ. The empty `HighContrast` dictionaries in `Theme.xaml` and the styles of the designs leave the controls of Windows with
+the colours it gives them; without them XAML would take `Default`. `HighContrastAdjustment` is `None`, or XAML would lay a box behind every
+text. In code ask `Contrast.IsOn` only where no key helps (picture of an artist, lyrics).
+
+**Text size.** XAML enlarges texts by itself, `Ui.TextScale` is for what has to make room: `ShellPage.FitText`, the side bar (`Designs.Load`), the
+queue, the tray menu, and the miniplayer, which grows as a whole. With another contrast theme or text size `MainWindow.FollowWindows` builds the page again, as
+after a change of the design, at the same place (`ShellPlace`).
+
+**Contrast of the designs.** Titles and the grey texts in second place have at least 4.5 : 1 (WCAG AA) on the fills of the designs and on every tone of a
+cover. `CoverTint.Readable` darkens tones of a cover
+until that is so, `CoverPaletteTests` and `CoverTintTests` go through all hues. `YtmTextTertiaryColor` and `YtmTextDisabledColor` are paler; do not use them
+for a text that says something.
+
+**The installer** is WPF: colours only as `DynamicResource`, so that `WindowLook` can replace them; it also enlarges the window, and `WindowLook.Say` reads
+out what has changed, as the live setting alone does nothing there.
+
+### UiCheck
+
+`tools/UiCheck` starts a copy in demo mode on a desktop of Windows that is not on the screen. It can have the focus there and take keys while somebody works on
+the computer, and the focus frame is in the pictures.
+
+```powershell
+python tools/Demo/make_demo.py artifacts/demo
+dotnet build YtmWindows.slnx
+dotnet run --project tools/UiCheck -- src/YtmWindows.App/bin/x64/Debug/net10.0-windows10.0.22621.0/win-x64/YtmWindows.exe artifacts/demo artifacts/check `
+  --design Islands --set YTM_DEMO_PAGE=album "until Play" "names" "walk" "marks" "shot page"
+```
+
+`names` finds controls without a proper name, `walk` goes all the way round with Tab and reports dead ends and a focus nobody can see, `marks` lists headings and
+landmarks, `listen` prints what the app says on its own. `Program.cs` has all steps. It returns 1 if there was a problem.
+
+`--contrast Aquatic` (or `Desert`, `Dusk`, `NightSky`) and `--text 200` let that one process believe in a contrast theme and larger text
+(`Pretend/StartupHook.cs`); the settings of the computer do not change. The step `contrast Desert` switches while the app runs. Together with
+`YTM_DEMO_STILL=1`, `YTM_DEMO_WINDOWS=10` and the step `size 960x600` that covers the settings a new page has to be looked at with.
+
+Now and then a copy ends during the start with an access violation in `CoreMessagingXP.dll`: 16 of 400 while eight run at once. That only happens on the
+other desktop; on the usual one none of 200 did, read out in the same way. Run it again.
 
 ## WinUI pitfalls
 

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Contrast themes of Windows: all three designs take the colours of the theme, without those of a cover, and follow a change at once.
+  The installer does so as well.
+- Everything can be reached with the keyboard. F6 goes from area to area, Alt+Shift+↑/↓ moves a song in the queue and in your
+  playlists, Del removes it, Esc closes the queue and the miniplayer. F1 lists all shortcuts.
+- Screen readers say what a button shows only by its colour (liked, shuffle, repeat, selected, open), which song is playing and which is
+  not available, and read out the next song, notices and what a shortcut has done. Titles are headings.
+- The larger text of Windows (up to 225 %) no longer cuts off the search box, tabs, labels and buttons. The miniplayer and the installer grow as
+  a whole.
+
+### Changed
+
+- Behind albums (*YouTube*, *Floating*) and on the player page of *Floating*, yellow, green and turquoise covers give a darker colour, so that
+  grey texts can be read. The picture of an artist fades out a little earlier.
+
+### Fixed
+
+- After opening an album or an artist with the keyboard, the focus is on the new page and no longer at the other end of the window; on the way
+  back it returns to the entry. The page below the open player page no longer takes the focus.
+- Moving a song in the queue with the keyboard changed only the list and not what plays next. Del removes the song with the focus
+  instead of the one that was selected before.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added
