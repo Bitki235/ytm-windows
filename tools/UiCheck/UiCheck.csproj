@@ -12,7 +12,8 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <!-- Runs inside the app, see StartupHook -->
-    <ProjectReference Include="Pretend\Pretend.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="Pretend\Pretend.csproj" ReferenceOutputAssembly="false" OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest" Link="Pretend.dll" />
   </ItemGroup>
   <ItemGroup>
     <!-- For what the classes above do not know: headings, and messages for screen readers -->
