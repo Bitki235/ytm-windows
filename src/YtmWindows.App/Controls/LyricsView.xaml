@@ -29,7 +29,7 @@
 
     <Grid>
         <ScrollView x:Name="Scroller" x:Uid="LyricsScroller" ContentOrientation="Vertical"
-                    HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Hidden" ZoomMode="Disabled">
+                    UseSystemFocusVisuals="True" FocusVisualMargin="4" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Hidden" ZoomMode="Disabled">
             <StackPanel>
                 <Grid x:Name="Synced">
                     <!-- One tab stop, arrow keys move between the lines -->

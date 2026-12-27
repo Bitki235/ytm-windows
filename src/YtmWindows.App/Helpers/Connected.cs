@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using YtmWindows.App.Controls;
 
 namespace YtmWindows.App.Helpers;
 
@@ -29,7 +30,11 @@ public static class Connected
 
     /// <summary>A selected button, or the main one of its row, stands out: it has the corners of its style on both sides.</summary>
     public static readonly DependencyProperty IsSelectedProperty = DependencyProperty.RegisterAttached(
-        "IsSelected", typeof(bool), typeof(Connected), new PropertyMetadata(false, (d, _) => Shape((Control)d, chosen: true)));
+        "IsSelected", typeof(bool), typeof(Connected), new PropertyMetadata(false, (d, e) =>
+        {
+            if (d is StateButton button) button.IsOn = (bool)e.NewValue;
+            Shape((Control)d, chosen: true);
+        }));
 
     public static bool GetIsSelected(Control button) => (bool)button.GetValue(IsSelectedProperty);
     public static void SetIsSelected(Control button, bool value) => button.SetValue(IsSelectedProperty, value);

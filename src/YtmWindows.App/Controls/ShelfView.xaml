@@ -57,11 +57,11 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Bottom">
                 <TextBlock x:Name="StraplineText" Style="{StaticResource StraplineStyle}" />
-                <HyperlinkButton x:Name="TitleLink" Style="{StaticResource HeadingLinkStyle}" Click="TitleLink_Click"
+                <HyperlinkButton x:Name="TitleLink" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource HeadingLinkStyle}" Click="TitleLink_Click"
                                  Foreground="{ThemeResource TextFillColorPrimaryBrush}">
                     <TextBlock x:Name="TitleLinkText" Style="{StaticResource ShelfTitleStyle}" />
                 </HyperlinkButton>
-                <TextBlock x:Name="TitleText" Style="{StaticResource ShelfTitleStyle}" />
+                <TextBlock x:Name="TitleText" AutomationProperties.HeadingLevel="Level2" Style="{StaticResource ShelfTitleStyle}" />
             </StackPanel>
             <Button x:Name="MoreButton" Grid.Column="1" Style="{StaticResource PillOutlineButtonStyle}"
                     VerticalAlignment="Bottom" Click="MoreButton_Click">

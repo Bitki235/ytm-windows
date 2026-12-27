@@ -83,20 +83,32 @@ internal sealed class AppCopy : IDisposable
         var items = new List<Item>();
         foreach (var window in Windows())
         {
-            try
+            for (var i = 0; i < 3; i++)
             {
-                using (request.Activate())
+                try
                 {
-                    foreach (AutomationElement element in AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, Automation.ControlViewCondition))
-                        items.Add(new Item(element));
+                    using (request.Activate())
+                    {
+                        items.AddRange(AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants, Automation.ControlViewCondition)
+                            .Cast<AutomationElement>().Select(e => new Item(e)));
+                    }
+                    break;
                 }
+                catch (Exception e) when (e is ElementNotAvailableException or COMException or ArgumentException) { Pause(20); } // a part of it has just gone
             }
-            catch (Exception e) when (e is ElementNotAvailableException or COMException) { } // has just been closed
         }
         return items;
     }
 
-    public Item? Focused() => Items().LastOrDefault(i => i.Element.Cached.HasKeyboardFocus && i.Type is not ("window" or "pane"));
+    public Item? Focused()
+    {
+        for (var i = 0; i < 4; i++) // the page may just be changing
+        {
+            if (Items().LastOrDefault(i => i.Element.Cached.HasKeyboardFocus && i.Type is not ("window" or "pane")) is { } item) return item;
+            Pause(60);
+        }
+        return null;
+    }
 
     /// <summary>The picture the app saves of itself, one that was begun after now.</summary>
     public void Shoot(string file)

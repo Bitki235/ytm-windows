@@ -18,7 +18,7 @@
                             AutomationProperties.Name="{x:Bind VM.Query, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="m:Chip">
-                            <Button Content="{x:Bind Title}" Click="Chip_Click" Style="{StaticResource PageChipStyle}"
+                            <c:StateButton Kind="Choice" Content="{x:Bind Title}" Click="Chip_Click" Style="{StaticResource PageChipStyle}"
                                         h:Connected.IsSelected="{x:Bind IsSelected}"
                                     Background="{x:Bind h:Ui.ChipBackground(IsSelected)}"
                                     Foreground="{x:Bind h:Ui.ChipForeground(IsSelected)}" />
@@ -51,7 +51,7 @@
 
                 <!-- Top result: card on the left, items (top songs, "More from YouTube") on the right -->
                 <StackPanel h:Fade.Loading="{x:Bind VM.IsLoading, Mode=OneWay}" Spacing="10" Margin="0,0,0,30" Visibility="{x:Bind h:Ui.Visible(VM.HasTop), Mode=OneWay}">
-                    <TextBlock x:Uid="TopResult" Style="{StaticResource ShelfTitleStyle}" Margin="6,0,0,0" />
+                    <TextBlock x:Uid="TopResult" Style="{StaticResource ShelfTitleStyle}" AutomationProperties.HeadingLevel="Level2" Margin="6,0,0,0" />
                     <Grid ColumnSpacing="24">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="400" />
@@ -68,7 +68,7 @@
                                           CornerRadius="{x:Bind h:Ui.CoverRadius(VM.Top.IsArtist, 140), Mode=OneWay}">
                                         <FontIcon h:Fade.Late="True" Glyph="{x:Bind VM.Top.PlaceholderGlyph, Mode=OneWay}" FontSize="40"
                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                        <Image h:Fade.Image="True" Source="{x:Bind VM.Top.Cover, Mode=OneWay}" Stretch="UniformToFill" />
+                                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind VM.Top.Cover, Mode=OneWay}" Stretch="UniformToFill" />
                                     </Grid>
                                 </Button>
                                 <HyperlinkButton Style="{StaticResource HeadingLinkStyle}" Margin="0,12,0,0" Click="TopTarget_Click"

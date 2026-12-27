@@ -27,7 +27,7 @@
 
             <Grid Width="96" Height="96" CornerRadius="{StaticResource YtmCoverSmallRadius}" Background="{StaticResource YtmFill10Brush}">
                 <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                <Image h:Fade.Image="True" h:Fade.KeepLast="True" x:Name="Cover" Stretch="UniformToFill" />
+                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" x:Name="Cover" Stretch="UniformToFill" />
             </Grid>
 
             <StackPanel Grid.Column="1" Spacing="10" Margin="0,8,0,0" VerticalAlignment="Top">
@@ -54,7 +54,7 @@
                             IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                         <FontIcon Glyph="&#xF8AC;" />
                     </Button>
-                    <Button x:Uid="PlayPause" Style="{StaticResource MiniPlayButtonStyle}" FontSize="18" Click="PlayPause_Click"
+                    <Button x:Name="PlayButton" x:Uid="PlayPause" Style="{StaticResource MiniPlayButtonStyle}" FontSize="18" Click="PlayPause_Click"
                             IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                         <c:PlayPauseIcon IsPlaying="{x:Bind Player.IsPlaying, Mode=OneWay}" IsBusy="{x:Bind Player.IsBusy, Mode=OneWay}" FontSize="20" />
                     </Button>
@@ -62,14 +62,14 @@
                             IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                         <FontIcon Glyph="&#xF8AD;" />
                     </Button>
-                    <Button x:Uid="Like" Style="{StaticResource MiniButtonStyle}" FontSize="18" Click="Like_Click"
+                    <c:StateButton x:Uid="Like" Style="{StaticResource MiniButtonStyle}" FontSize="18" Click="Like_Click"
                             IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                         <c:ThumbIcon x:Name="LikeIcon" FontSize="18" />
-                    </Button>
-                    <Button x:Uid="Dislike" Style="{StaticResource MiniButtonStyle}" FontSize="18" Click="Dislike_Click"
+                    </c:StateButton>
+                    <c:StateButton x:Uid="Dislike" Style="{StaticResource MiniButtonStyle}" FontSize="18" Click="Dislike_Click"
                             IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                         <c:ThumbIcon x:Name="DislikeIcon" Down="True" FontSize="18" />
-                    </Button>
+                    </c:StateButton>
                 </StackPanel>
 
                 <TextBlock Grid.Column="1" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" TextLineBounds="Tight"
@@ -93,6 +93,6 @@
         <!-- Red progress line along the bottom edge, edge to edge (6D.14); 12 high to hit, the line sits at the bottom -->
         <Slider x:Uid="Position" x:Name="SeekSlider" Style="{StaticResource ProgressLineSliderStyle}" VerticalAlignment="Bottom"
                 Height="12" Margin="0,0,0,-5" Minimum="0" StepFrequency="1" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}"
-                Maximum="{x:Bind Player.DurationSeconds, Mode=OneWay}" ValueChanged="Seek_ValueChanged" />
+                Maximum="{x:Bind Player.DurationSeconds, Mode=OneWay}" ValueChanged="Seek_ValueChanged" GotFocus="Seek_GotFocus" />
     </Grid>
 </UserControl>

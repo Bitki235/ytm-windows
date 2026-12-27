@@ -80,7 +80,7 @@ public sealed partial class OnboardingPage : Page
         var picture = new Border
         {
             CornerRadius = new(radius),
-            Child = new Image { Source = _pictures[index], Stretch = Stretch.UniformToFill },
+            Child = Ui.Unread(new Image { Source = _pictures[index], Stretch = Stretch.UniformToFill }),
         };
         var tick = new FontIcon { Glyph = "\uE73E", FontSize = 18, HorizontalAlignment = HorizontalAlignment.Right, Foreground = Ui.AppBrush("YtmPrimaryBrush") };
         var head = new Grid();

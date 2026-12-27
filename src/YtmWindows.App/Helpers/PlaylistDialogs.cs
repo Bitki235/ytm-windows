@@ -188,7 +188,7 @@ public static class PlaylistDialogs
             Height = 44,
             CornerRadius = Designs.Get<CornerRadius>("YtmCoverSmallRadius"),
             Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"],
-            Child = new Image { Source = Ui.Image(Thumbnails.Best(target.Thumbnails, 88), 44), Stretch = Stretch.UniformToFill },
+            Child = Ui.Unread(new Image { Source = Ui.Image(Thumbnails.Best(target.Thumbnails, 88), 44), Stretch = Stretch.UniformToFill }),
         };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = target.Title, TextTrimming = TextTrimming.CharacterEllipsis });

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -40,6 +41,7 @@ public sealed partial class MiniPlayer : UserControl
             Player.PropertyChanged += OnPlayerChanged;
             _likes.Changed += OnLikeChanged;
             UpdateTrack();
+            UpdateNames();
         };
         Unloaded += (_, _) =>
         {
@@ -67,6 +69,7 @@ public sealed partial class MiniPlayer : UserControl
     private void OnPlayerChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlaybackService.Current)) { UpdateTrack(); return; }
+        if (e.PropertyName == nameof(PlaybackService.IsPlaying)) UpdateNames();
         if (e.PropertyName != nameof(PlaybackService.PositionSeconds) || _dragging) return;
         _updatingSlider = true;
         SeekSlider.Value = Player.PositionSeconds;
@@ -90,6 +93,10 @@ public sealed partial class MiniPlayer : UserControl
     {
         if (e.VideoId == Player.Current?.VideoId) UpdateRating();
     }
+
+    private void UpdateNames() => AutomationProperties.SetName(PlayButton, Loc.Get(Player.IsPlaying ? "Taskbar.Pause" : "Taskbar.Play"));
+
+    private void Seek_GotFocus(object sender, RoutedEventArgs e) => Ui.DescribeTime(SeekSlider);
 
     private void EndDrag()
     {

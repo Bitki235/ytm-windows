@@ -70,7 +70,13 @@ public sealed partial class ShelfView : UserControl
         StraplineText.Text = shelf?.Strapline ?? "";
         StraplineText.Visibility = Ui.VisibleIf(shelf?.Strapline);
         MoreText.Text = shelf?.More?.Text ?? "";
-        AutomationProperties.SetName(MoreButton, MoreText.Text);
+        // Away from the title "More" and "Next" say nothing
+        foreach (var (button, name) in new[]
+                 {
+                     (MoreButton, MoreText.Text), (PrevButton, Loc.Get("PreviousPage.AutomationProperties.Name")),
+                     (NextButton, Loc.Get("NextPage.AutomationProperties.Name")),
+                 })
+            AutomationProperties.SetName(button, title.Length > 0 ? $"{name}, {title}" : name);
         foreach (var named in new FrameworkElement[] { TitleLink, RowView, ListView, WrapView }) AutomationProperties.SetName(named, title);
         // With an arrow the title already says that there is more
         var titleIsMore = Designs.Get<bool>("YtmPageHeadings") && linked && shelf is not null && MoreFor(shelf) is not null;

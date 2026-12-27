@@ -209,7 +209,7 @@
   <data name="NothingPlaying.Text" xml:space="preserve"><value>Nichts wird abgespielt</value></data>
   <data name="NowPlaying.AutomationProperties.Name" xml:space="preserve"><value>Jetzt läuft</value></data>
   <data name="NowPlaying.ToolTipService.ToolTip" xml:space="preserve"><value>Jetzt läuft</value></data>
-  <data name="NowPlayingExpand.AutomationProperties.Name" xml:space="preserve"><value>Player öffnen oder schließen</value></data>
+  <data name="NowPlayingExpand.AutomationProperties.Name" xml:space="preserve"><value>Player-Seite</value></data>
   <data name="NowPlayingExpand.ToolTipService.ToolTip" xml:space="preserve"><value>Player öffnen oder schließen</value></data>
   <data name="Open.Content" xml:space="preserve"><value>Öffnen</value></data>
   <data name="PasteCookies.Content" xml:space="preserve"><value>Erweitert: Cookies aus dem Browser einfügen</value></data>
@@ -345,7 +345,7 @@
   <data name="SongCacheSetting.Text" xml:space="preserve"><value>Speicherplatz für Songanfänge</value></data>
   <data name="ShuffleTip.AutomationProperties.Name" xml:space="preserve"><value>Zufallswiedergabe</value></data>
   <data name="ShuffleTip.ToolTipService.ToolTip" xml:space="preserve"><value>Zufallswiedergabe (S)</value></data>
-  <data name="SideBarToggle.AutomationProperties.Name" xml:space="preserve"><value>Seitenleiste ein- oder ausklappen</value></data>
+  <data name="SideBarToggle.AutomationProperties.Name" xml:space="preserve"><value>Seitenleiste</value></data>
   <data name="SideBarToggle.ToolTipService.ToolTip" xml:space="preserve"><value>Seitenleiste ein- oder ausklappen</value></data>
   <data name="SignInStatus.Text" xml:space="preserve"><value>Bei Google anmelden</value></data>
   <data name="SignInWithGoogle.Text" xml:space="preserve"><value>Mit Google anmelden</value></data>
@@ -458,4 +458,16 @@ Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
   <data name="Report_Copy" xml:space="preserve"><value>Kopieren</value></data>
   <data name="Report_Form" xml:space="preserve"><value>Fehlerformular öffnen</value></data>
   <data name="Help.Text" xml:space="preserve"><value>Hilfe und Info</value></data>
+  <data name="Row_Playing" xml:space="preserve"><value>{0}, läuft gerade</value></data>
+  <data name="Row_Unavailable" xml:space="preserve"><value>{0}, nicht verfügbar</value></data>
+  <data name="Repeat_All" xml:space="preserve"><value>Alle wiederholen</value></data>
+  <data name="Repeat_One" xml:space="preserve"><value>Einen Titel wiederholen</value></data>
+  <data name="Say_ShuffleOn" xml:space="preserve"><value>Zufall an</value></data>
+  <data name="Say_ShuffleOff" xml:space="preserve"><value>Zufall aus</value></data>
+  <data name="Say_RepeatOff" xml:space="preserve"><value>Wiederholen aus</value></data>
+  <data name="Say_Muted" xml:space="preserve"><value>Stumm</value></data>
+  <data name="Say_Volume" xml:space="preserve"><value>Lautstärke {0} %</value></data>
+  <data name="Runtime_Ready" xml:space="preserve"><value>Deno ist bereit, alle Titel spielen jetzt.</value></data>
+  <data name="Shortcut13.Action" xml:space="preserve"><value>Nächster Bereich: Suche, Seitenleiste, Seite, Warteschlange, Player</value></data>
+  <data name="Shortcut13.Keys" xml:space="preserve"><value>F6, Umschalt+F6 (zurück)</value></data>
 </root>

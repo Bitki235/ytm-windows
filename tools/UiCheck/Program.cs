@@ -5,8 +5,9 @@ using System.Windows.Automation;
 //
 //   UiCheck <YtmWindows.exe> <demo folder> <output folder> [--design Islands] [--language de-DE] [--set NAME=value]... <step>...
 //
-// Steps: "keys Tab", "keys Ctrl+F", "tab 12" (says where the focus is each time), "type text", "wait 500", "focus", "list [text]",
-// "names" (controls without a proper name), "walk" (all the way round with Tab), "invoke name", "until name", "shot name", "size 960x600".
+// Steps: "keys Tab", "keys Ctrl+F", "tab 12" (says where the focus is each time), "goto name", "type text", "wait 500", "focus", "list [text]",
+// "names" (controls without a proper name), "walk" (all the way round with Tab), "marks" (headings and landmarks), "listen" (what the app says from now on),
+// "invoke name", "until name", "shot name", "size 960x600".
 // See docs/architecture.md, "Accessibility".
 if (args.Length < 4)
 {
@@ -33,6 +34,7 @@ for (var i = 4; i < args.Length; i++)
 }
 
 var problems = 0;
+Listener? listener = null; // held here, or it would be collected
 try
 {
     using var app = new AppCopy(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), output, Option("--design", "YouTube"), Option("--language", "en-US"), variables);
@@ -56,6 +58,11 @@ try
                     Console.WriteLine($"{i + 1,3} {app.Focused()}");
                 }
                 break;
+            case "goto": // like a screen reader; the next key makes the frame visible
+                if (Find(what) is { } goal) goal.Element.SetFocus();
+                else Problem($"nothing to go to: {what}");
+                app.Pause(200);
+                break;
             case "type": app.Keyboard.Type(what); app.Pause(150); break;
             case "focus": Console.WriteLine($"focus: {app.Focused()}"); break;
             case "list":
@@ -68,6 +75,14 @@ try
                     Console.WriteLine($"PROBLEM {problem}: {item} class {item.Element.Cached.ClassName}");
                     problems++;
                 }
+                break;
+            case "marks":
+                foreach (var window in app.Windows())
+                    foreach (var mark in new Listener().Marks(window)) Console.WriteLine($"  {mark}");
+                break;
+            case "listen":
+                listener = new Listener();
+                foreach (var window in app.Windows()) listener.Watch(window);
                 break;
             case "walk": Walk(what); break;
             case "invoke":
@@ -157,9 +172,10 @@ try
 }
 catch (Exception e)
 {
-    Console.WriteLine($"PROBLEM {e.Message}");
+    Console.WriteLine($"PROBLEM {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
     problems++;
 }
+GC.KeepAlive(listener);
 var log = Path.Combine(output, "data", "log.txt");
 if (File.Exists(log))
 {

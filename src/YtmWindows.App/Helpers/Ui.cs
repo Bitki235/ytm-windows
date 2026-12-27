@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -182,6 +183,30 @@ public static class Ui
     public static Brush RepeatIcon(RepeatMode mode) => ToggleIcon(mode != RepeatMode.Off);
     public static Brush RepeatFill(RepeatMode mode) => ToggleFill(mode != RepeatMode.Off);
     public static bool Repeats(RepeatMode mode) => mode != RepeatMode.Off;
+
+    /// <summary>What a screen reader calls the button; that it is on comes along with it.</summary>
+    public static string RepeatName(RepeatMode mode) => Loc.Get(mode switch
+    {
+        RepeatMode.All => "Repeat_All",
+        RepeatMode.One => "Repeat_One",
+        _ => "RepeatTip.AutomationProperties.Name",
+    });
+
+    /// <summary>A picture that only accompanies a text: screen readers pass over it, as with <c>AccessibilityView="Raw"</c> in XAML.</summary>
+    public static Microsoft.UI.Xaml.Controls.Image Unread(Microsoft.UI.Xaml.Controls.Image picture)
+    {
+        AutomationProperties.SetAccessibilityView(picture, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        return picture;
+    }
+
+    public static bool IsMuted(double volume) => volume <= 0;
+
+    /// <summary>
+    /// A screen reader reads the value of a progress line as a bare number of seconds. The time comes with the help text, only when the
+    /// focus arrives: read out every second it would never stop.
+    /// </summary>
+    public static void DescribeTime(Slider line) =>
+        AutomationProperties.SetHelpText(line, $"{Time(line.Value)} / {Time(line.Maximum)}");
 
     public static ImageSource? Image(string? url, int decodeSize)
     {

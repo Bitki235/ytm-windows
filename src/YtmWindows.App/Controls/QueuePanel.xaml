@@ -94,7 +94,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="m:QueueChip">
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="{x:Bind Title}" Click="Chip_Click" h:Connected.IsSelected="{x:Bind IsSelected}"
+                        <c:StateButton Kind="Choice" Style="{StaticResource ChipButtonStyle}" Content="{x:Bind Title}" Click="Chip_Click" h:Connected.IsSelected="{x:Bind IsSelected}"
                                 Background="{x:Bind h:Ui.ChipBackground(IsSelected)}"
                                 Foreground="{x:Bind h:Ui.ChipForeground(IsSelected)}" />
                     </DataTemplate>
@@ -140,7 +140,7 @@
                         <Border Grid.ColumnSpan="3" Margin="-8,0" CornerRadius="{StaticResource YtmRowRadius}" Background="{StaticResource QueueCurrentRowBrush}"
                                 h:Fade.Seen="{x:Bind IsCurrent, Mode=OneWay}" />
                         <Grid Width="40" Height="40" CornerRadius="{StaticResource YtmTinyRadius}" VerticalAlignment="Center" Background="{StaticResource YtmFill10Brush}">
-                            <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                             <Border Style="{StaticResource CoverPlayingStyle}" Visibility="{x:Bind h:Ui.Visible(IsCurrent), Mode=OneWay}">
                                 <c:PlayingBars IsActive="{x:Bind IsCurrent, Mode=OneWay}" />
                             </Border>

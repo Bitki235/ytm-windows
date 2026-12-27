@@ -223,14 +223,14 @@ public static class Fade
         if (image.GetValue(LastProperty) is Image && image.Opacity < 1 && image.Source is not null) return;
         DropLast(image);
         if (source is null || image.Source is null || image.Opacity < 1 || !image.IsLoaded || image.Parent is not Panel panel) return;
-        var last = new Image
+        var last = Ui.Unread(new Image
         {
             Source = source,
             Stretch = image.Stretch,
             Margin = image.Margin,
             HorizontalAlignment = image.HorizontalAlignment,
             VerticalAlignment = image.VerticalAlignment,
-        };
+        });
         image.SetValue(LastProperty, last);
         panel.Children.Insert(panel.Children.IndexOf(image), last);
         // But not for long: it is the cover of another song

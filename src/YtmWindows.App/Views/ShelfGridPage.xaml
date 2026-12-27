@@ -15,7 +15,7 @@
                     <StackPanel>
                         <TextBlock Text="{x:Bind VM.Subtitle, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind h:Ui.Visible(VM.HasSubtitle), Mode=OneWay}" />
-                        <TextBlock Text="{x:Bind VM.Title, Mode=OneWay}" Style="{StaticResource PageTitleStyle}" />
+                        <TextBlock Text="{x:Bind VM.Title, Mode=OneWay}" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                     </StackPanel>
                     <!-- Charts: choose a country (3D.3) -->
                     <DropDownButton x:Name="CountryButton" Style="{StaticResource PillDropDownButtonStyle}" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Center" />

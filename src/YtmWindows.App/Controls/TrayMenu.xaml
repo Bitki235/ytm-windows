@@ -19,7 +19,7 @@
                     </Grid.ColumnDefinitions>
                     <Grid Width="96" Height="96" CornerRadius="{StaticResource TrayCoverRadius}" Background="{StaticResource YtmFill10Brush}">
                         <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                        <Image h:Fade.Image="True" h:Fade.KeepLast="True" x:Name="Cover" Stretch="UniformToFill" />
+                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" x:Name="Cover" Stretch="UniformToFill" />
                     </Grid>
                     <StackPanel Grid.Column="1" Spacing="10" Margin="0,8,0,0" VerticalAlignment="Top">
                         <TextBlock Text="{x:Bind Player.Current.Title, Mode=OneWay}" FontSize="16" FontWeight="Medium"

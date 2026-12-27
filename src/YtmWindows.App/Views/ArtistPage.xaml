@@ -22,9 +22,9 @@
                               Background="{StaticResource YtmFill10Brush}"
                               Visibility="{x:Bind h:Ui.Visible(VM.ShowAvatar), Mode=OneWay}">
                             <FontIcon h:Fade.Late="True" Glyph="&#xE77B;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                            <Image h:Fade.Image="True" Source="{x:Bind VM.Avatar, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind VM.Avatar, Mode=OneWay}" Stretch="UniformToFill" />
                         </Grid>
-                        <TextBlock Text="{x:Bind VM.Name, Mode=OneWay}" Style="{StaticResource DisplayTitleStyle}"
+                        <TextBlock Text="{x:Bind VM.Name, Mode=OneWay}" Style="{StaticResource DisplayTitleStyle}" AutomationProperties.HeadingLevel="Level1"
                                    TextWrapping="Wrap" MaxLines="2" />
                         <TextBlock Text="{x:Bind VM.MonthlyListeners, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind h:Ui.Visible(VM.HasMonthlyListeners), Mode=OneWay}" />
@@ -68,7 +68,7 @@
                 <StackPanel h:PageLayout.Centered="True">
                 <StackPanel Margin="0,8,0,30" Visibility="{x:Bind h:Ui.Visible(VM.HasTopSongs), Mode=OneWay}">
                     <Grid Margin="6,0,0,6">
-                        <TextBlock Text="{x:Bind VM.TopSongsTitle, Mode=OneWay}" Style="{StaticResource ShelfTitleStyle}" />
+                        <TextBlock Text="{x:Bind VM.TopSongsTitle, Mode=OneWay}" Style="{StaticResource ShelfTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                         <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource PillOutlineButtonStyle}" Click="AllSongs_Click"
                                 AutomationProperties.LabeledBy="{x:Bind AllSongsLabel}"
                                 Visibility="{x:Bind h:Ui.Visible(VM.HasMoreSongs), Mode=OneWay}">
@@ -97,7 +97,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid Width="48" Height="48" CornerRadius="{StaticResource YtmCoverSmallRadius}" VerticalAlignment="Center"
                                           Background="{StaticResource YtmFill10Brush}">
-                                        <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                                         <Border Style="{StaticResource CoverPlayingStyle}" h:Fade.Shown="{x:Bind ShowHoverPlay, Mode=OneWay}" Visibility="Collapsed">
                                             <FontIcon Glyph="&#xF5B0;" FontSize="16" Foreground="{StaticResource YtmTextBrush}" />
                                         </Border>
@@ -123,15 +123,15 @@
                                         <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
                                     </Button>
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
+                                        <c:StateButton x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Seen="{x:Bind ActionsVisible, Mode=OneWay}"
                                                 IsEnabled="{x:Bind Track.IsAvailable}" Click="Like_Click">
                                             <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
-                                        </Button>
-                                        <Button x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
+                                        </c:StateButton>
+                                        <c:StateButton x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed" Click="Dislike_Click">
                                             <c:ThumbIcon Down="True" IsOn="{x:Bind IsDisliked, Mode=OneWay}" />
-                                        </Button>
+                                        </c:StateButton>
                                         <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed" Click="More_Click">
                                             <FontIcon Glyph="&#xE712;" />

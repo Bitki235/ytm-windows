@@ -304,6 +304,7 @@ public sealed partial class LyricsView : UserControl
         Synced.Visibility = Ui.Visible(_synced is not null);
         PlainText.Text = _synced is null ? lyrics?.Text ?? "" : "";
         PlainText.Visibility = Ui.Visible(_synced is null);
+        Scroller.IsTabStop = _synced is null && lyrics is not null; // the arrow keys scroll; otherwise the lines are what has the focus
         // The song scrolls synced lyrics; wheel, touch, keys and clicks on lines work without a bar
         Scroller.VerticalScrollBarVisibility = _synced is not null ? ScrollingScrollBarVisibility.Hidden : ScrollingScrollBarVisibility.Auto;
         Source.Text = _synced is not null ? Loc.Get("Queue_LyricsFromLrcLib") : lyrics?.Source ?? "";
