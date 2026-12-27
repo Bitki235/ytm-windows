@@ -439,6 +439,7 @@ Komm danach in dieses Fenster zurück. Ein Neustart ist nicht nötig.
   <data name="Problem_Unavailable" xml:space="preserve"><value>YouTube bietet diesen Titel nicht an, vielleicht nur in deinem Land nicht.</value></data>
   <data name="Problem_TimedOut" xml:space="preserve"><value>YouTube hat zu lange nicht geantwortet. Versuch es noch einmal.</value></data>
   <data name="Problem_NoSpace" xml:space="preserve"><value>Auf diesem PC ist vermutlich kein Speicherplatz mehr frei. Neue Titel brauchen Platz im Temp-Ordner von Windows, meist auf Laufwerk C:.</value></data>
+  <data name="Problem_NoSound" xml:space="preserve"><value>Windows kann auf diesem PC gerade keinen Ton ausgeben. Prüf, ob Lautsprecher oder Kopfhörer angeschlossen und eingeschaltet sind, und klick dann auf „Abspielen“.</value></data>
   <data name="Problem_NoConnection" xml:space="preserve"><value>Keine Verbindung zu YouTube. Es geht von selbst weiter, sobald sie wieder da ist.</value></data>
   <data name="Problem_Waiting" xml:space="preserve"><value>Keine Verbindung. Der Titel läuft weiter, sobald sie wieder da ist.</value></data>
   <data name="Problem_Other" xml:space="preserve"><value>YouTube hat keinen abspielbaren Ton geliefert. Versuch es später noch einmal.</value></data>

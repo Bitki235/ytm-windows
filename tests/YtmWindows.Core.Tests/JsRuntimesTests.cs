@@ -87,6 +87,14 @@ public sealed class JsRuntimesTests : IDisposable
     }
 
     [Theory]
+    [InlineData(0xC00D36FA, StreamProblem.NoSound)]
+    [InlineData(0xC00D4E84, StreamProblem.NoSound)]
+    [InlineData(0xC00D36C4, StreamProblem.Other)] // MF_E_UNSUPPORTED_BYTESTREAM_TYPE
+    [InlineData(null, StreamProblem.Other)]
+    public void Errors_of_the_player_are_understood(uint? code, StreamProblem expected) =>
+        Assert.Equal(expected, PlayerErrors.Classify(unchecked((int?)code)));
+
+    [Theory]
     [InlineData("This content isn't available, the current session has been rate-limited by YouTube", StreamProblem.RateLimited)]
     [InlineData("Sign in to confirm you’re not a bot", StreamProblem.RateLimited)]
     [InlineData("[youtube] x: Private video. Please sign in", StreamProblem.Private)]

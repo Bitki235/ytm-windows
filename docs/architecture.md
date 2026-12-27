@@ -48,6 +48,7 @@
 - A song clicked during the download waits up to 30 seconds (`MaxRuntimeWait`), then it is resolved without a runtime. When Deno arrives, `RuntimeSetup.Provided` forgets the stream addresses found until then, they are of lower quality.
 - `YTM_IGNORE_RUNTIMES=1` behaves like a PC without Deno and Node.js, to test the real download. It only works together with `YTM_DATA_DIR`.
 - When all runs fail, `StreamResolveException.Combine` keeps the message of the last signed-in run (the anonymous one calls every private song "Private video"), picks a `StreamProblem` that `ProblemText` puts into words, and lists all runs in `Details`, which the notice folds out (`Controls/NoticeDetails`). Details contain no paths, they are meant for bug reports. `NoSpace` means a full disk: yt-dlp unpacks itself into the temp folder of Windows for every run, so new songs fail while those with a saved URL still play.
+- When Windows cannot open the sound output (`PlayerErrors`, for example without any device), `PlaybackService` stays with the song and does not skip: no other would play either. The first error only leads to another try, as with every other one, because a device may be changing at that moment.
 - The other runs use plain yt-dlp without plugin and cache and wait with `-a -`.
 - yt-dlp is not copied into the app on purpose: YouTube changes often, and yt-dlp updates itself daily without an app release.
 - The cookie file is written right before the address is handed over and deleted when the process has ended.
@@ -257,7 +258,7 @@ Use it for screenshots (the README images come from it) and for UI work without 
 explore, charts, an album, a playlist, an artist, a search, the library playlists and saved songs, history, up next,
 lyrics (plain and synced) and related songs. Pages without a demo file show up empty. `YTM_DEMO_DELAY=<ms>` holds every answer
 back by that long, to look at loading placeholders and fades. `YTM_DEMO_PROBLEM=<name>` makes every song fail with that
-`StreamProblem` (`NoJsRuntime`, `OldJsRuntime`, `Private`, …), to look at the notices. With the first two the app also tries to
+`StreamProblem` (`NoJsRuntime`, `OldJsRuntime`, `Private`, `NoSound`, …), to look at the notices. With the first two the app also tries to
 get Deno, and `YTM_DEMO_DOWNLOAD` says how that goes: a number stops at that percentage, `100` arrives after five seconds, `full`
 is a full disk, `blocked` a file that Windows does not start; without it there is no connection. `YTM_DEMO_PAGE=<name>` opens a page
 right after the start: `settings`, `search`, `artist`, `album`, `onboarding`, `login` or an entry of the side bar.

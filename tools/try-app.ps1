@@ -134,7 +134,7 @@ try {
         if ($copy.Process.HasExited) { $problems += "the app has ended with {0:X8}" -f $copy.Process.ExitCode }
         elseif (-not $copy.Play) { $problems += "no page with songs" }
         if ($colors -lt 40) { $problems += "the window is almost empty" }
-        # A server may have no sound device (MF_E_NO_AUDIO_PLAYBACK_DEVICE), so silence is worth a note but no failure
+        # A server may have no sound device (MF_E_CANNOT_CREATE_SINK), so silence is worth a note but no failure
         $problems += Get-Content $copy.Log -ErrorAction SilentlyContinue |
             Where-Object { $_ -match " ERROR " -and $_ -notmatch "Playback error .* C00D36FA" } | Select-Object -First 5
         Write-Host ("{0}: {1}, {2} colours, plays: {3}" -f $copy.Design, $(if ($problems) { "FAILED" } else { "ok" }), $colors, [bool]$copy.Plays)

@@ -747,6 +747,8 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
             _player.Source = item;
             oldStream?.Dispose(); // only after the switch, so that the old song does not break off in the middle of a read
             if (autoplay) _player.Play();
+            if (DemoMode.Problem == StreamProblem.NoSound)
+                Post(() => OnFailed("Demo error", new System.Runtime.InteropServices.COMException("", unchecked((int)0xC00D36FA))));
             return true;
         }
     }
@@ -795,21 +797,32 @@ public sealed partial class PlaybackService : ObservableObject, IDisposable
         if (Current is not { } track || _isSourceOld) return;
         _isSourceOld = true;
         Log.Error($"Playback error {track.VideoId}: {message} {code?.HResult:X8}");
+        var problem = PlayerErrors.Classify(code?.HResult);
         if (!_retriedCurrent)
         {
-            // Most common cause: expired or blocked URL -> resolve it again once
             _retriedCurrent = true;
-            _streams.Invalidate(track.VideoId);
-            _heads.Remove(track.VideoId); // or the saved beginning is the reason
+            if (problem != StreamProblem.NoSound)
+            {
+                // Most common cause: expired or blocked URL -> resolve it again once
+                _streams.Invalidate(track.VideoId);
+                _heads.Remove(track.VideoId); // or the saved beginning is the reason
+            }
             _retriedAt = PositionSeconds;
             // Also when the PC wakes up: a song that was paused stays silent
             _ = LoadCurrentAsync(autoplay: IsResolving || !_isPaused, PositionSeconds);
             return;
         }
         IsResolving = false;
-        Error?.Invoke(this, new PlaybackError(Loc.Get("Error.CannotPlay", track.Title), ProblemText.For(StreamProblem.Other),
-            $"Song: {track.VideoId}\nMedia player: {message} {code?.HResult:X8}", StreamProblem.Other));
-        SkipAfterError();
+        if (problem == StreamProblem.NoSound)
+        {
+            // Stays with the song: play goes on here once there is a device
+            _loadCts?.Cancel();
+            _interrupted = (track.VideoId, PositionSeconds, DateTime.UtcNow, GoesOn: false);
+            _player.Source = null;
+        }
+        Error?.Invoke(this, new PlaybackError(Loc.Get("Error.CannotPlay", track.Title), ProblemText.For(problem),
+            $"Song: {track.VideoId}\nMedia player: {message} {code?.HResult:X8}", problem));
+        if (problem != StreamProblem.NoSound) SkipAfterError();
     }
 
     private async Task ReportPlaybackAsync(string videoId, double seconds)

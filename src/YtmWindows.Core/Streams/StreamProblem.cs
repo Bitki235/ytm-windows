@@ -16,6 +16,24 @@ public enum StreamProblem
     NoConnection,
     /// <summary>yt-dlp unpacks itself into the temp folder for every run, which fails on a full disk.</summary>
     NoSpace,
+    /// <summary>Windows cannot open the sound output, for example because no device is connected. No other song would play either.</summary>
+    NoSound,
+}
+
+public static class PlayerErrors
+{
+    /// <summary>What an error of the media player means.</summary>
+    /// <param name="code">HRESULT from <c>mferror.h</c>; null if there is none.</param>
+    public static StreamProblem Classify(int? code) => (uint?)code switch
+    {
+        0xC00D36FA // MF_E_CANNOT_CREATE_SINK, seen on servers without a sound device
+            or 0xC00D4E84 // MF_E_NO_AUDIO_PLAYBACK_DEVICE
+            or 0xC00D4E85 // MF_E_AUDIO_PLAYBACK_DEVICE_IN_USE
+            or 0xC00D4E86 // MF_E_AUDIO_PLAYBACK_DEVICE_INVALIDATED
+            or 0xC00D4E87 // MF_E_AUDIO_SERVICE_NOT_RUNNING
+            => StreamProblem.NoSound,
+        _ => StreamProblem.Other,
+    };
 }
 
 /// <param name="problem">Only if it is known better than <paramref name="message"/> says it.</param>

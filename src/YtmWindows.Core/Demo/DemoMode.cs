@@ -51,7 +51,7 @@ public static class DemoMode
     /// </summary>
     public static string? Tray { get; } = IsOn && Environment.GetEnvironmentVariable("YTM_DEMO_TRAY") is { Length: > 0 } tray ? tray : null;
 
-    /// <summary><c>YTM_DEMO_PROBLEM=&lt;name&gt;</c> (a <see cref="StreamProblem"/>) makes every song fail, to see the notices.</summary>
+    /// <summary><c>YTM_DEMO_PROBLEM=&lt;name&gt;</c> (a <see cref="StreamProblem"/>) makes every song fail, to see the notices; with <c>NoSound</c> only the player does.</summary>
     public static StreamProblem? Problem { get; } =
         Enum.TryParse<StreamProblem>(Environment.GetEnvironmentVariable("YTM_DEMO_PROBLEM"), ignoreCase: true, out var problem) ? problem : null;
 
@@ -239,7 +239,7 @@ public sealed class DemoStreamResolver(string folder) : IStreamResolver
     public Task<StreamInfo> ResolveAsync(string videoId, CancellationToken ct = default)
     {
         if (DemoMode.Net is { } net) return ResolveAsync(videoId, net, ct);
-        if (DemoMode.Problem is { } problem && !(problem is StreamProblem.NoJsRuntime or StreamProblem.OldJsRuntime && DemoMode.JsRuntime.IsReady))
+        if (DemoMode.Problem is { } problem and not StreamProblem.NoSound && !(problem is StreamProblem.NoJsRuntime or StreamProblem.OldJsRuntime && DemoMode.JsRuntime.IsReady))
             return Task.FromException<StreamInfo>(new StreamResolveException("Demo error", problem,
                 $"Song: {videoId}\nfull, signed in: [youtube] {videoId}: Requested format is not available.\n"
                 + $"anonymous, not signed in: [youtube] {videoId}: Private video.\nJavaScript runtime: {DemoMode.JsRuntime}"));
