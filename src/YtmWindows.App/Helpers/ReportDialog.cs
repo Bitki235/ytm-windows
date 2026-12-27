@@ -94,8 +94,9 @@ public static class ReportDialog
         return await Task.Run(() => new ProblemReport
         {
             AppVersion = App.Version,
-            Facts =
-            [
+            // Arrays: WinRT wants a concrete type (CsWinRT1032)
+            Facts = new (string, string)[]
+            {
                 ("App", $"{(isInstalled ? "installed" : "portable or own build")}, {RuntimeInformation.ProcessArchitecture}"),
                 ("Windows", WindowsVersion()),
                 ("yt-dlp", FileVersion(ytDlp.ExePath)),
@@ -104,10 +105,10 @@ public static class ReportDialog
                 ("Scaling", scaling),
                 ("Language", settings.UiLanguage ?? Loc.ResolveSystem()),
                 ("Signed in", isSignedIn ? "yes" : "no"),
-            ],
+            },
             Log = Log.Read(),
-            PrivateWords = [Environment.UserName, Environment.MachineName, Environment.UserDomainName,
-                account?.Name ?? "", settings.PhoneName ?? ""],
+            PrivateWords = new[] { Environment.UserName, Environment.MachineName, Environment.UserDomainName,
+                account?.Name ?? "", settings.PhoneName ?? "" },
         }.ToString());
     }
 
