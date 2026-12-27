@@ -42,8 +42,12 @@ public static class CoverTint
     public static (byte R, byte G, byte B) Tone(byte r, byte g, byte b)
     {
         var (h, s, l) = ToHsl(r, g, b);
-        s = Math.Min(s, MaxSaturation);
-        l = Math.Clamp(l, MinLightness, MaxLightness);
+        return Readable(h, Math.Min(s, MaxSaturation), Math.Clamp(l, MinLightness, MaxLightness));
+    }
+
+    /// <summary>The colour, or a darker one of the same hue if grey texts could not be read on it.</summary>
+    internal static (byte R, byte G, byte B) Readable(double h, double s, double l)
+    {
         var tone = FromHsl(h, s, l);
         while (SecondaryContrast(tone) < 4.5) tone = FromHsl(h, s, l -= 0.005);
         return tone;

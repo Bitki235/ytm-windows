@@ -2,7 +2,7 @@ namespace YtmWindows.Core;
 
 /// <summary>
 /// Turns a cover of a few pixels into the soft picture behind the player page: strongly blurred, larger, and dark enough
-/// for white text. Done once per cover on the CPU, so nothing has to be blurred while the window draws.
+/// for white and grey text. Done once per cover on the CPU, so nothing has to be blurred while the window draws.
 /// </summary>
 public static class CoverBlur
 {
@@ -23,7 +23,7 @@ public static class CoverBlur
         for (var i = 0; i < from * from; i++)
         {
             var (h, s, l) = CoverTint.ToHsl(bgra[i * 4 + 2], bgra[i * 4 + 1], bgra[i * 4]);
-            var (r, g, b) = CoverTint.FromHsl(h, Math.Min(1, s * Boost), Math.Min(l, MaxLightness));
+            var (r, g, b) = CoverTint.Readable(h, Math.Min(1, s * Boost), Math.Min(l, MaxLightness));
             (tones[i * 3], tones[i * 3 + 1], tones[i * 3 + 2]) = (b, g, r);
         }
 

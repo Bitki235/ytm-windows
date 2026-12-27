@@ -34,6 +34,16 @@ public class CoverTintTests
                     Assert.True(CoverTint.SecondaryContrast(CoverTint.Tone((byte)r, (byte)g, (byte)b)) >= 4.5, $"{r}, {g}, {b}");
     }
 
+    [Theory]
+    [InlineData(80, 210, 70)]
+    [InlineData(232, 216, 56)]
+    [InlineData(244, 244, 240)]
+    public void Grey_texts_can_be_read_on_the_blurred_cover(byte r, byte g, byte b)
+    {
+        var soft = CoverBlur.Soften([.. Enumerable.Repeat(new[] { b, g, r, (byte)255 }, 16).SelectMany(p => p)], 4, 8);
+        for (var i = 0; i < soft.Length; i += 4) Assert.True(CoverTint.SecondaryContrast((soft[i + 2], soft[i + 1], soft[i])) >= 4.45);
+    }
+
     [Fact]
     public void Dark_hues_keep_their_lightness() =>
         Assert.Equal(CoverTint.MaxLightness, CoverTint.ToHsl(CoverTint.Tone(200, 60, 60).R, CoverTint.Tone(200, 60, 60).G, CoverTint.Tone(200, 60, 60).B).L, 2);
