@@ -14,10 +14,15 @@ public sealed class DownloadedToolsTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("ytm-tools").FullName;
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
 
+    /// <summary>Windows or a virus scanner may hold a program that has just ended for a moment.</summary>
     public void Dispose()
     {
         _http.Dispose();
-        Directory.Delete(_dir, recursive: true);
+        for (var attempt = 1; Directory.Exists(_dir); attempt++)
+        {
+            try { Directory.Delete(_dir, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 50) { Thread.Sleep(100); }
+        }
     }
 
     [DownloadFact]
