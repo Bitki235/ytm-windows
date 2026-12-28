@@ -29,11 +29,15 @@
 
     <Grid>
         <ScrollView x:Name="Scroller" x:Uid="LyricsScroller" ContentOrientation="Vertical"
-                    HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Hidden" ZoomMode="Disabled">
-            <StackPanel>
+                    UseSystemFocusVisuals="True" FocusVisualMargin="4" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Hidden" ZoomMode="Disabled">
+            <StackPanel x:Name="Stage">
                 <Grid x:Name="Synced">
+                    <Grid.RenderTransform>
+                        <CompositeTransform />
+                    </Grid.RenderTransform>
                     <!-- One tab stop, arrow keys move between the lines -->
                     <c:LyricsPanel x:Name="Lines" TabFocusNavigation="Once" XYFocusKeyboardNavigation="Enabled" />
+                    <Canvas x:Name="Ghosts" IsHitTestVisible="False" /> <!-- lines on their way out, see Cross -->
                     <c:LyricsMark x:Name="Mark" Visibility="Collapsed" />
                 </Grid>
                 <TextBlock x:Name="PlainText" Margin="20,6,20,0" Style="{StaticResource LyricsPlainStyle}"

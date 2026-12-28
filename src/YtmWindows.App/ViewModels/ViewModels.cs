@@ -223,7 +223,12 @@ public sealed partial class TrackItemViewModel(Track track, int number) : HoverV
     public string Album => Track.Album?.Name ?? "";
 
     /// <summary>Name of the row for screen readers (otherwise the type name).</summary>
-    public override string ToString() => Artists.Length > 0 ? $"{Title}, {Artists}" : Title;
+    public override string ToString()
+    {
+        var name = Artists.Length > 0 ? $"{Title}, {Artists}" : Title;
+        return IsPlaying ? Loc.Get("Row_Playing", name) : Track.IsAvailable ? name : Loc.Get("Row_Unavailable", name);
+    }
+
     public string Duration => Ui.Duration(Track.Duration);
     public bool IsExplicit => Track.IsExplicit;
     public double RowOpacity => Track.IsAvailable ? 1 : 0.4;

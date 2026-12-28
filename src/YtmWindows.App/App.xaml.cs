@@ -38,6 +38,8 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // With a contrast theme all colours come from Windows (Styles/Contrast), so XAML need not put a box behind every text
+        HighContrastAdjustment = ApplicationHighContrastAdjustment.None;
         UnhandledException += (_, e) =>
         {
             Log.Error("Unhandled exception", e.Exception);

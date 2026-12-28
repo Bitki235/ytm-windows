@@ -52,6 +52,7 @@ public sealed partial class LyricsView : UserControl
 
     private sealed class Line(LyricsLine source, Button button, FrameworkElement content, PlayingBars? bars)
     {
+        public LyricsLine Source => source;
         public double Start => source.Start.TotalSeconds;
         public Button Button => button;
         public FrameworkElement Content => content;
@@ -73,6 +74,13 @@ public sealed partial class LyricsView : UserControl
         private readonly SlideMove[] _moves = new SlideMove[3];
         private double _shift, _scale = 1;
         private CompositeTransform? _place;
+
+        /// <summary>What is left of its way to there.</summary>
+        public double Left => _moves[0]?.Offset ?? 0;
+        /// <summary>How far away from its place it was when the view began to change its width, see <see cref="Turn"/>.</summary>
+        public double Drift;
+        /// <summary>Of a text.</summary>
+        public int Rows => content is TextBlock { LineHeight: > 0 } text ? (int)Math.Round(text.DesiredSize.Height / text.LineHeight) : 1;
 
         /// <summary>Puts the line where it belongs below the one being sung. The twin lies in a box of the same size and goes along.</summary>
         public void Go(double shift, double scale, bool glides, Func<double, double, Spring> spring)
@@ -128,7 +136,9 @@ public sealed partial class LyricsView : UserControl
 
     private readonly Compositor _compositor = CompositionTarget.GetCompositorForCurrentThread();
     private readonly CompositionEasingFunction _ease;
-    private readonly CompositionPropertySet _room; // Down: how far the lines after the one being sung have made way
+    // Down: how far the lines after the one being sung have made way. Top and Zoom: a line at y is seen at y * Zoom - Top.
+    // Drift: goes from 1000 to 0 while the lines go to their new places after a change of the width
+    private readonly CompositionPropertySet _room;
     private readonly ValueMove _down;
 
     public LyricsView()
@@ -136,6 +146,14 @@ public sealed partial class LyricsView : UserControl
         InitializeComponent();
         _room = _compositor.CreatePropertySet();
         _room.InsertScalar("Down", 0);
+        _room.InsertScalar("Top", 0);
+        _room.InsertScalar("Zoom", 1);
+        _room.InsertScalar("Drift", 0);
+        _turning = _compositor.CreatePropertySet();
+        foreach (var name in new[] { "Held", "Pin", "Center", "Shift" }) _turning.InsertScalar(name, 0);
+        _turning.InsertScalar("Zoom", 1);
+        (_pin, _drift) = (new ValueMove(_turning, "Pin"), new ValueMove(_room, "Drift"));
+        ElementCompositionPreview.SetIsTranslationEnabled(Synced, true);
         _down = new ValueMove(_room, "Down");
         if (_look == Look.Mark)
         {
@@ -164,7 +182,14 @@ public sealed partial class LyricsView : UserControl
             _playback.PropertyChanged -= OnPlaybackChanged;
             _settings.Changed -= OnSettingsChanged;
         };
-        Scroller.SizeChanged += (_, _) => FitToView();
+        _loosen = DispatcherQueue.CreateTimer();
+        _loosen.Interval = TimeSpan.FromMilliseconds(50);
+        _loosen.Tick += (_, _) => Loosen();
+        Scroller.SizeChanged += (_, _) =>
+        {
+            if (_turn is not null) Zoom();
+            else if (_fitted != (Scroller.ActualWidth, Scroller.ActualHeight)) FitToView();
+        };
         Lines.SizeChanged += (_, _) => QueueMeasure();
         Below.SizeChanged += (_, _) => QueueMeasure();
         WatchScrolling();
@@ -181,6 +206,7 @@ public sealed partial class LyricsView : UserControl
             Visibility = Ui.Visible(value);
             if (!value)
             {
+                Release();
                 _nextLine.Stop();
                 Mark.Stop();
                 if (_current >= 0) ShowBars(_lines[_current], false);
@@ -200,6 +226,7 @@ public sealed partial class LyricsView : UserControl
         _request++;
         _nextLine.Stop();
         _ringDelay.Stop();
+        _loosen.Stop();
         Mark.Stop();
     }
 
@@ -290,6 +317,7 @@ public sealed partial class LyricsView : UserControl
     private void Show(Lyrics? lyrics)
     {
         _nextLine.Stop();
+        Release();
         _synced = lyrics?.Lines is null ? null : lyrics;
         _current = -1;
         _browsing = _pressed = _measured = _entered = false;
@@ -304,6 +332,7 @@ public sealed partial class LyricsView : UserControl
         Synced.Visibility = Ui.Visible(_synced is not null);
         PlainText.Text = _synced is null ? lyrics?.Text ?? "" : "";
         PlainText.Visibility = Ui.Visible(_synced is null);
+        Scroller.IsTabStop = _synced is null && lyrics is not null; // the arrow keys scroll; otherwise the lines are what has the focus
         // The song scrolls synced lyrics; wheel, touch, keys and clicks on lines work without a bar
         Scroller.VerticalScrollBarVisibility = _synced is not null ? ScrollingScrollBarVisibility.Hidden : ScrollingScrollBarVisibility.Auto;
         Source.Text = _synced is not null ? Loc.Get("Queue_LyricsFromLrcLib") : lyrics?.Source ?? "";
@@ -373,8 +402,8 @@ public sealed partial class LyricsView : UserControl
     {
         double width = Scroller.ActualWidth, height = Scroller.ActualHeight;
         if (width <= 0 || height <= 0) return;
-        var largest = Designs.Get<double>("YtmLyricsLargest");
-        var size = _size = Math.Round(Math.Clamp(width * largest / 600, 20, largest));
+        _fitted = (width, height);
+        var size = _size = Math.Round(SizeFor(width));
         if (_synced is not null)
         {
             var (row, left, right) = (Math.Round(size * 1.3), 20.0, 24.0);
@@ -415,6 +444,10 @@ public sealed partial class LyricsView : UserControl
         Source.Margin = new Thickness(20, 20, 20, 24);
     }
 
+    private readonly double _largest = Designs.Get<double>("YtmLyricsLargest");
+    private double SizeFor(double width) => Math.Clamp(width * _largest / 600, 20, _largest);
+    private (double Width, double Height) _fitted;
+
     /// <summary>Size of the lines that are not sung.</summary>
     private double OtherLines => _look switch { Look.Mark => 0.78, Look.Depth => 0.965, _ => 1 };
 
@@ -450,8 +483,8 @@ public sealed partial class LyricsView : UserControl
     // Positions are only known after the layout
     private void QueueMeasure()
     {
-        if (_measureQueued || _synced is null) return;
-        _measureQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, Measure);
+        if (_measureQueued || _synced is null || _turn is not null) return;
+        _measureQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => { if (_measureQueued) Measure(); });
     }
 
     private void Measure()
@@ -460,27 +493,41 @@ public sealed partial class LyricsView : UserControl
         if (!_active || _synced is null || Lines.ActualHeight <= 0 || Scroller.ExpressionAnimationSources is not { } view) return;
         // The places are still those of the last song if its lines have only just been exchanged
         if (Lines.Rows.Count != _lines.Count) Lines.UpdateLayout();
-        // Transparent towards the upper and lower edge, worked out on the GPU while scrolling. A player bar that floats over the
-        // view is such an edge, too
-        var bar = PlayerSpace.Size.ToString("0.0", CultureInfo.InvariantCulture);
-        string Fade(string y, string lower) =>
-            $"Clamp(({y} - view.Position.Y) / 70, 0, 1) * Clamp((view.Viewport.Y - {bar} - {lower} + view.Position.Y) / 100, 0, 1)";
-        // The lines at the lower edge have made way for the one being sung
-        var fade = Fade("y", _look == Look.Plain ? "y" : "(y + room.Down)");
-        for (var i = 0; i < _lines.Count; i++)
-        {
-            var edge = _compositor.CreateExpressionAnimation(fade);
-            edge.SetScalarParameter("y", (float)(Synced.ActualOffset.Y + Lines.Rows.RestCenter(i)));
-            edge.SetReferenceParameter("view", view);
-            if (_look != Look.Plain) edge.SetReferenceParameter("room", _room);
-            _lines[i].Moves.StartAnimation("Opacity", edge);
-        }
-        if (_look == Look.Mark) Squeeze(view);
+        foreach (var line in _lines) line.Drift = 0;
+        FadeEdges(view);
+        Settle();
+    }
+
+    /// <summary>Everything is where the layout has put it: follow the song from there.</summary>
+    private void Settle()
+    {
         if (_look == Look.Depth) foreach (var line in _lines) MakeHaze(line);
         _measured = _scrollPending = true;
         _glide = TimeSpan.Zero; // another size: everything moves along at once
         if (_entered) Place(glides: false);
         Follow();
+    }
+
+    private void FadeEdges(CompositionPropertySet view)
+    {
+        // Transparent towards the upper and lower edge, worked out on the GPU while scrolling. A player bar that floats over the
+        // view is such an edge, too
+        var bar = PlayerSpace.Size.ToString("0.0", CultureInfo.InvariantCulture);
+        string Fade(string y, string lower) =>
+            $"Clamp(({y} * room.Zoom - room.Top) / 70, 0, 1) * Clamp((view.Viewport.Y - {bar} - {lower} * room.Zoom + room.Top) / 100, 0, 1)";
+        WatchTop(view);
+        // The lines at the lower edge have made way for the one being sung
+        var fade = Fade("(y + d * room.Drift)", _look == Look.Plain ? "(y + d * room.Drift)" : "(y + d * room.Drift + room.Down)");
+        for (var i = 0; i < _lines.Count && _look != Look.Mark; i++) // Squeeze does it there
+        {
+            var edge = _compositor.CreateExpressionAnimation(fade);
+            edge.SetScalarParameter("y", (float)(Synced.ActualOffset.Y + Lines.Rows.RestCenter(i)));
+            edge.SetScalarParameter("d", (float)_lines[i].Drift / 1000);
+            edge.SetReferenceParameter("view", view);
+            edge.SetReferenceParameter("room", _room);
+            _lines[i].Moves.StartAnimation("Opacity", edge);
+        }
+        if (_look == Look.Mark) Squeeze(view);
     }
 
     /// <summary>Height of a line at the very edge, as a share of its own.</summary>
@@ -496,16 +543,16 @@ public sealed partial class LyricsView : UserControl
         // the edge, and the last line keeps a little away from it
         var length = 4 * _size;
         var zone = length * (1 + Flattest) / 2 + 0.25 * _size;
-        FormattableString Upper(string y) => $"Clamp({zone:0.0} - {y} + view.Position.Y, 0, {length:0.0})";
-        FormattableString Lower(string y) => $"Clamp({zone:0.0} - view.Viewport.Y + {PlayerSpace.Size:0.0} + {y} - view.Position.Y, 0, {length:0.0})";
+        FormattableString Upper(string y) => $"Clamp({zone:0.0} - {y} * room.Zoom + room.Top, 0, {length:0.0})";
+        FormattableString Lower(string y) => $"Clamp({zone:0.0} - view.Viewport.Y + {PlayerSpace.Size:0.0} + {y} * room.Zoom - room.Top, 0, {length:0.0})";
         for (var i = 0; i < _lines.Count; i++)
         {
             var place = Synced.ActualOffset.Y + Lines.Rows.RestCenter(i);
-            Start(_lines[i].Moves, Upper("y"), Lower("(y + room.Down)"), "half", "room.Down", edge =>
+            Start(_lines[i].Moves, Upper("(y + d * room.Drift)"), Lower("(y + d * room.Drift + room.Down)"), "half", "room.Down", edge =>
             {
+                edge.SetScalarParameter("d", (float)_lines[i].Drift / 1000);
                 edge.SetScalarParameter("y", (float)place);
                 edge.SetScalarParameter("half", _lines[i].Button.ActualSize.Y / 2);
-                edge.SetReferenceParameter("room", _room);
             });
         }
         const string middle = "(clip.Top + clip.Bottom) / 2";
@@ -528,6 +575,7 @@ public sealed partial class LyricsView : UserControl
             {
                 var edge = _compositor.CreateExpressionAnimation(expression);
                 edge.SetReferenceParameter("view", view);
+                edge.SetReferenceParameter("room", _room);
                 set(edge);
                 visual.StartAnimation(property, edge);
             }
@@ -550,6 +598,252 @@ public sealed partial class LyricsView : UserControl
         line.Haze.Size = text.ActualSize;
         line.Haze.Offset = new Vector3((float)line.Button.Padding.Left, (line.Button.ActualSize.Y - text.ActualSize.Y) / 2, 0);
         line.Shadow!.Mask = text.GetAlphaMask();
+    }
+
+    // ---------- Another width ----------
+
+    /// <summary>How the view was before it began to change its width: its width, the size of the text and where that began.</summary>
+    private sealed record Turn(double Width, double Text, double Left);
+
+    private Turn? _turn;
+    private bool _held;
+    private long _loosenBy; // TickCount64
+    private double _zoom = 1, _shift;
+    private readonly CompositionPropertySet _turning; // Held: 1 while Pin stands in for the scroll position
+    private readonly ValueMove _pin, _drift;
+    private readonly DispatcherQueueTimer _loosen;
+    private ExpressionAnimation? _top;
+
+    private double Center => Synced.ActualOffset.Y + ((CompositeTransform)Synced.RenderTransform).CenterY;
+    private double Top => _held ? _pin.Value : Scroller.VerticalOffset;
+
+    /// <summary>
+    /// The view gets another width bit by bit, because the side bar folds beside it. To lay out all lines for every width on the way would
+    /// take several frames each time. So they get the layout of the end at once, in the size and at the places they have at the
+    /// moment, and go from there to the new ones: the text grows with the view, and the line being sung stays where it is.
+    /// </summary>
+    /// <param name="toEnd">Lays out the page with the width of the end.</param>
+    public void BeginTurn(Action toEnd)
+    {
+        if (!_active || !_measured || !_entered || _synced is null || _lines.Count == 0 || Lines.Rows.Count != _lines.Count) return;
+        var turn = new Turn(Scroller.ActualWidth, _size * _zoom, _shift + _lines[0].Button.Padding.Left * _zoom);
+        var (offset, center, top, drift) = ((double)Synced.ActualOffset.Y, Center, Top, _drift.Value / 1000);
+        double Seen(double y) => center + (y - center) * _zoom - top;
+        var before = _lines.Select((line, i) => (Y: Seen(offset + Lines.Rows.Center(i, _current) + line.Left + line.Drift * drift), line.Rows,
+            Width: line.Content.MaxWidth)).ToList();
+        var scale = _zoom;
+        var most = turn.Width / _zoom - _lines[0].Button.Padding.Left - _lines[0].Button.Padding.Right;
+        var (left, upper, right, lower) = Mark.Edges;
+        (left, upper, right, lower) = (_shift + left * _zoom, Seen(offset + upper), _shift + right * _zoom, Seen(offset + lower));
+
+        Release();
+        toEnd();
+        if (_fitted != (Scroller.ActualWidth, Scroller.ActualHeight)) FitToView();
+        UpdateLayout();
+        _measureQueued = false; // done here
+        _turn = turn;
+        Hold(true);
+        Settle();
+        Stage.HorizontalAlignment = HorizontalAlignment.Left;
+        Stage.Width = Scroller.ActualWidth;
+
+        // The line that stays where it is: the one being sung, or what the reader looks at
+        offset = Synced.ActualOffset.Y;
+        var middle = Scroller.ViewportHeight * Anchor;
+        var still = _browsing ? Enumerable.Range(0, _lines.Count).MinBy(i => Math.Abs(before[i].Y - middle)) : Math.Max(0, _current);
+        center = offset + Lines.Rows.Center(still, _current);
+        top = center - before[still].Y;
+        if (_browsing) ScrollTo(top, glides: false);
+        ((CompositeTransform)Synced.RenderTransform).CenterY = center - offset;
+        Zoom(0);
+        var way = Motion.Way(0, 0, swings: false);
+        var end = _pin.Target;
+        _pin.Set(top);
+        _pin.Go(end, way);
+        var old = new List<(Line Line, Line Ghost)>();
+        for (var i = 0; i < _lines.Count; i++)
+        {
+            var line = _lines[i];
+            // Other rows are another picture: it cannot go there, so one fades over into the other
+            if (line.Rows != before[i].Rows && i != _current && before[i].Y > -100 && before[i].Y < Scroller.ViewportHeight + 100)
+                old.Add((line, Ghost(line, turn.Text / _zoom, Math.Min(before[i].Width, most) * scale / _zoom)));
+            var from = (before[i].Y - Seen(offset + Lines.Rows.Center(i, _current))) / _zoom;
+            if (Math.Abs(from) < 0.3) from = 0;
+            if (from != 0 || line.Drift != 0) Drifts(line, from);
+        }
+        _drift.Set(1000);
+        _drift.Go(0, way);
+        if (Scroller.ExpressionAnimationSources is { } view) FadeEdges(view);
+        Cross(old);
+        if (_look != Look.Mark || _current < 0) return;
+        double Back(double y) => center + (y + top - center) / _zoom - offset;
+        Mark.Edges = ((left - _shift) / _zoom, Back(upper), (right - _shift) / _zoom, Back(lower));
+        Place(glides: true);
+    }
+
+    /// <summary>A line with the rows it had before, in the place of the one that has others now.</summary>
+    private Line Ghost(Line line, double size, double width)
+    {
+        var (ghost, text) = (Create(line.Source), (TextBlock)line.Content);
+        ghost.Button.IsHitTestVisible = ghost.Button.IsTabStop = false;
+        AutomationProperties.SetAccessibilityView(ghost.Button, AccessibilityView.Raw);
+        ghost.Button.Padding = line.Button.Padding;
+        (ghost.Button.Width, ghost.Button.Height) = (line.Button.ActualWidth, line.Button.ActualHeight);
+        ghost.Button.RenderTransform = line.Button.RenderTransform;
+        Canvas.SetTop(ghost.Button, line.Button.ActualOffset.Y);
+        // Half a pixel more, so that rounding does not send a word to the next row
+        var copy = (TextBlock)ghost.Content;
+        (copy.FontSize, copy.LineHeight, copy.MaxWidth) = (size, text.LineHeight * size / text.FontSize, width + 0.5);
+        // It may have more rows or longer ones than there is room for now. A Canvas does not cut them off, round corners would
+        ghost.Button.CornerRadius = default;
+        ghost.Button.Content = null;
+        ghost.Button.Content = new Canvas { VerticalAlignment = VerticalAlignment.Center, Children = { copy } };
+        Ghosts.Children.Add(ghost.Button);
+        return ghost;
+    }
+
+    /// <summary>The lines appear in their new rows while the old ones go.</summary>
+    private void Cross(List<(Line Line, Line Ghost)> lines)
+    {
+        if (lines.Count == 0) return;
+        Ghosts.UpdateLayout();
+        var time = TimeSpan.FromMilliseconds(200);
+        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        foreach (var (line, ghost) in lines)
+        {
+            Canvas.SetTop(ghost.Content, -ghost.Content.ActualHeight / 2);
+            // Goes wherever the line goes
+            foreach (var property in new[] { "Opacity", "Scale", "CenterPoint" })
+            {
+                var same = _compositor.CreateExpressionAnimation($"line.{property}");
+                same.SetReferenceParameter("line", line.Moves);
+                ghost.Moves.StartAnimation(property, same);
+            }
+            Drifts(ghost, line.Drift);
+            if (_look == Look.Depth) MakeHaze(ghost);
+            var blurred = line.Blur > 0 && ghost.Haze is not null;
+            ghost.Visual.Opacity = blurred ? 0 : line.Opacity;
+            ghost.Haze?.Opacity = blurred ? line.Opacity : 0;
+            ghost.Shadow?.BlurRadius = line.Blur;
+            Set(blurred ? ghost.Haze! : ghost.Visual, "Opacity", 0, time);
+            Appear(line, time);
+        }
+        batch.End();
+        batch.Completed += (_, _) => { foreach (var (_, ghost) in lines) Ghosts.Children.Remove(ghost.Button); };
+    }
+
+    private void Drifts(Line line, double from)
+    {
+        line.Drift = from;
+        var drifts = _compositor.CreateExpressionAnimation("Vector3(0, d * room.Drift, 0)");
+        drifts.SetScalarParameter("d", (float)from / 1000);
+        drifts.SetReferenceParameter("room", _room);
+        line.Moves.StartAnimation("Translation", drifts);
+    }
+
+    /// <summary>The view has the width of the end.</summary>
+    public void EndTurn()
+    {
+        if (_turn is null) return;
+        _turn = null;
+        Zoom();
+        UpdateLayout();
+        if (_fitted != (Scroller.ActualWidth, Scroller.ActualHeight)) FitToView(); // the window has changed as well
+        _loosenBy = Environment.TickCount64 + 1000;
+        Loosen();
+    }
+
+    /// <summary>The size of the text for the width of this frame.</summary>
+    private void Zoom()
+    {
+        var way = _turn is null || _turn.Width == _fitted.Width ? 1 : (Scroller.ActualWidth - _turn.Width) / (_fitted.Width - _turn.Width);
+        Zoom(Math.Clamp(way, 0, 1));
+    }
+
+    private void Zoom(double way)
+    {
+        (_zoom, _shift) = (1, 0);
+        if (_turn is { } turn)
+        {
+            // The size follows the width as far as the design lets it, and it is rounded at both ends
+            var width = turn.Width + (_fitted.Width - turn.Width) * way;
+            double from = turn.Text / SizeFor(turn.Width), to = _size / SizeFor(_fitted.Width);
+            _zoom = SizeFor(width) * (from + (to - from) * way) / _size;
+            var left = _lines[0].Button.Padding.Left;
+            _shift = (turn.Left - left * turn.Text / _size) * (1 - way);
+        }
+        else
+        {
+            Stage.ClearValue(WidthProperty);
+            Stage.ClearValue(HorizontalAlignmentProperty);
+        }
+        var place = (CompositeTransform)Synced.RenderTransform;
+        if (_look == Look.Depth)
+        {
+            // XAML would draw every blurred line anew for every size, and a frame would take three times as long
+            var visual = ElementCompositionPreview.GetElementVisual(Synced);
+            visual.CenterPoint = new Vector3(0, (float)place.CenterY, 0);
+            visual.Scale = new Vector3((float)_zoom, (float)_zoom, 1);
+            _turning.InsertScalar("Shift", (float)_shift);
+        }
+        else (place.ScaleX, place.ScaleY, place.TranslateX) = (_zoom, _zoom, _shift);
+        _room.InsertScalar("Zoom", (float)_zoom);
+        _turning.InsertScalar("Center", (float)Center);
+        _turning.InsertScalar("Zoom", (float)_zoom);
+    }
+
+    /// <summary>
+    /// Scrolling reaches the screen some frames after the layout it belongs to, and the text would jump there and back. While it is held,
+    /// the lines are drawn as if the view was at <c>Pin</c>, wherever it is.
+    /// </summary>
+    private void Hold(bool holds)
+    {
+        _held = holds;
+        _turning.InsertScalar("Held", holds ? 1 : 0);
+    }
+
+    /// <summary>Lets go once the view has arrived, which nobody can see then.</summary>
+    private void Loosen()
+    {
+        _loosen.Stop();
+        if (!_held || _turn is not null) return;
+        // Something else may have scrolled meanwhile, like the focus; then it never gets there
+        var arrives = _pin.IsMoving || Math.Abs(Scroller.VerticalOffset - _pin.Target) > 0.5;
+        if (arrives && Environment.TickCount64 < _loosenBy) _loosen.Start();
+        else Hold(false);
+    }
+
+    /// <summary>Everything is as without a <see cref="Turn"/>, at once.</summary>
+    private void Release()
+    {
+        if (_turn is null && !_held) return;
+        _turn = null;
+        _loosen.Stop();
+        Ghosts.Children.Clear();
+        Hold(false);
+        Zoom();
+    }
+
+    private void WatchTop(CompositionPropertySet view)
+    {
+        if (_top is not null) return;
+        _top = _compositor.CreateExpressionAnimation("(turn.Held > 0.5 ? turn.Pin : view.Position.Y) - turn.Center * (1 - turn.Zoom)");
+        _top.SetReferenceParameter("turn", _turning);
+        _top.SetReferenceParameter("view", view);
+        _room.StartAnimation("Top", _top);
+        var still = _compositor.CreateExpressionAnimation("Vector3(turn.Shift, turn.Held > 0.5 ? view.Position.Y - turn.Pin : 0, 0)");
+        still.SetReferenceParameter("turn", _turning);
+        still.SetReferenceParameter("view", view);
+        ElementCompositionPreview.GetElementVisual(Synced).StartAnimation("Translation", still);
+    }
+
+    private void ScrollTo(double target, bool glides)
+    {
+        target = Math.Clamp(target, 0, Scroller.ScrollableHeight);
+        Scroller.ScrollTo(0, target, new ScrollingScrollOptions(glides && !_held ? ScrollingAnimationMode.Enabled : ScrollingAnimationMode.Disabled));
+        if (!_held) return;
+        if (glides) _pin.Go(target, ScrollSpring(0, 0));
+        else _pin.Set(target);
     }
 
     // ---------- Following the song ----------
@@ -595,8 +889,7 @@ public sealed partial class LyricsView : UserControl
         {
             _scrollPending = false;
             var target = Synced.ActualOffset.Y + Lines.Rows.Center(Math.Max(0, _current), _current) - Scroller.ViewportHeight * Anchor;
-            Scroller.ScrollTo(0, Math.Clamp(target, 0, Scroller.ScrollableHeight), new ScrollingScrollOptions(
-                Motion.IsOn && _glide > TimeSpan.Zero ? ScrollingAnimationMode.Enabled : ScrollingAnimationMode.Disabled));
+            ScrollTo(target, Motion.IsOn && _glide > TimeSpan.Zero);
         }
         if (_glide == TimeSpan.Zero) _glide = Glide;
 
@@ -660,20 +953,15 @@ public sealed partial class LyricsView : UserControl
         for (var i = 0; i < _lines.Count; i++)
         {
             var line = _lines[i];
-            line.Opacity = -1;
             var place = i - first;
             if (!Motion.IsOn || place is < 0 or > 14)
             {
+                line.Opacity = -1;
                 Dim(line, TimeSpan.Zero);
                 continue;
             }
             var delay = TimeSpan.FromMilliseconds(35 * place);
-            foreach (var visual in new[] { line.Visual, line.Haze })
-            {
-                visual?.StopAnimation("Opacity");
-                visual?.Opacity = 0;
-            }
-            Dim(line, TimeSpan.FromMilliseconds(500), delay);
+            Appear(line, TimeSpan.FromMilliseconds(500), delay);
             Rise(line.Moves, delay);
         }
 
@@ -689,6 +977,20 @@ public sealed partial class LyricsView : UserControl
         }
     }
 
+    private void Appear(Line line, TimeSpan duration, TimeSpan delay = default)
+    {
+        line.Opacity = -1;
+        foreach (var visual in new[] { line.Visual, line.Haze })
+        {
+            visual?.StopAnimation("Opacity");
+            visual?.Opacity = 0;
+        }
+        Dim(line, duration, delay);
+    }
+
+    /// <summary>A contrast theme: every line in full, the mark alone says which one is sung.</summary>
+    private readonly bool _contrast = Contrast.IsOn;
+
     /// <summary>Opacity of a line: white while it is sung, dimmed otherwise; brighter while the user looks around.</summary>
     private void Dim(Line line, TimeSpan duration, TimeSpan delay = default)
     {
@@ -696,6 +998,7 @@ public sealed partial class LyricsView : UserControl
         var distance = _lines.IndexOf(line) - _current;
         var opacity = _look switch
         {
+            _ when _contrast => 1f,
             // Smaller than the line being sung and below it, so they can be brighter; the next one can be read ahead
             Look.Mark => distance == 0 || line.Hovered ? 1f : _browsing ? 0.8f : distance < 0 ? 0.42f : distance == 1 ? 0.86f : distance == 2 ? 0.7f : 0.58f,
             Look.Depth => distance == 0 ? 1f : line.IsBreak ? 0f : line.Hovered ? 0.9f : _browsing ? 0.75f : distance < 0 ? 0.42f : 0.62f,
@@ -785,6 +1088,7 @@ public sealed partial class LyricsView : UserControl
     private void Browse()
     {
         if (!_measured || _synced is null) return;
+        if (_held && _turn is null) Hold(false);
         _followAfter = Environment.TickCount64 + BrowseTime;
         if (_browsing) return;
         _browsing = true;

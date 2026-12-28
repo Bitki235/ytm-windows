@@ -80,7 +80,7 @@ public sealed partial class OnboardingPage : Page
         var picture = new Border
         {
             CornerRadius = new(radius),
-            Child = new Image { Source = _pictures[index], Stretch = Stretch.UniformToFill },
+            Child = Ui.Unread(new Image { Source = _pictures[index], Stretch = Stretch.UniformToFill }),
         };
         var tick = new FontIcon { Glyph = "\uE73E", FontSize = 18, HorizontalAlignment = HorizontalAlignment.Right, Foreground = Ui.AppBrush("YtmPrimaryBrush") };
         var head = new Grid();
@@ -133,6 +133,8 @@ public sealed partial class OnboardingPage : Page
     }
 
     /// <summary>XAML reads colours and texts only while it loads, so the page is built again (see <see cref="Designs.Load"/>).</summary>
+    public void Reload() => Reload(() => { });
+
     private void Reload(Action change)
     {
         var args = new OnboardingArgs(SettingsStep.Visibility == Visibility.Visible, _pictures, IsReload: true);

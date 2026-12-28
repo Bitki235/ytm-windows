@@ -24,6 +24,7 @@ public sealed partial class TrayMenu : UserControl
         AutomationProperties.SetName(MiniEntry, MiniText.Text);
         AutomationProperties.SetName(QuitEntry, QuitText.Text);
         MiniEntry.IsEnabled = ShellPage.Current is not null; // nothing to control before the sign-in
+        Song.Height += (Ui.TextScale - 1) * 28; // title and artist above the buttons, 16 and 13 high
         Update();
         Loaded += (_, _) => Player.PropertyChanged += OnPlayerChanged;
         Unloaded += (_, _) => Player.PropertyChanged -= OnPlayerChanged;

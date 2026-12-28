@@ -30,7 +30,12 @@ public sealed partial class QueueRowViewModel(QueueEntry entry) : HoverViewModel
     public string? PreloadId => Track.PreloadId();
 
     /// <summary>Name of the row for screen readers (the type name otherwise).</summary>
-    public override string ToString() => Track.ArtistsText.Length > 0 ? $"{Title}, {Track.ArtistsText}" : Title;
+    public override string ToString()
+    {
+        var name = Track.ArtistsText.Length > 0 ? $"{Title}, {Track.ArtistsText}" : Title;
+        return IsCurrent ? Loc.Get("Row_Playing", name) : name;
+    }
+
     public string Duration => Ui.Duration(Track.Duration);
     public ImageSource? Cover => _cover ??= Ui.Image(Thumbnails.Best(Track.Thumbnails, 80), 40);
 

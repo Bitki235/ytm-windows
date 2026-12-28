@@ -17,12 +17,14 @@ public partial class UninstallWindow : Window
     public UninstallWindow(string folder)
     {
         InitializeComponent();
+        WindowLook.Follow(this);
         _folder = folder;
         Title = Texts.UninstallTitle(Package.Title);
         DataBox.Content = Texts.DeleteData;
         DataHint.Text = Texts.DeleteDataHint(Uninstaller.DataFolder);
         AutomationProperties.SetHelpText(DataBox, DataHint.Text);
         AutomationProperties.SetName(CloseButton, Texts.Close);
+        AutomationProperties.SetName(Progress, Texts.Uninstalling);
         if (IsInstalled) Show(Step.Ask);
         else Show(Step.Failed, Texts.NothingToUninstall(folder));
     }
@@ -71,6 +73,7 @@ public partial class UninstallWindow : Window
         Buttons.Visibility = WindowLook.Visible(step != Step.Removing);
         CloseButton.IsEnabled = step != Step.Removing;
         if (step != Step.Removing) MainButton.Focus();
+        if (IsLoaded) WindowLook.Say(TitleText);
         WindowLook.FadeIn(Page);
     }
 

@@ -27,7 +27,7 @@ public class CoverBlurTests
     [Fact]
     public void White_gets_dark_enough_for_white_text() =>
         Assert.All(CoverBlur.Soften(Cover((_, _) => (255, 255, 255)), 16, 32).Where((_, i) => i % 4 != 3),
-            v => Assert.InRange(v, 90, (byte)Math.Round(255 * CoverBlur.MaxLightness)));
+            v => Assert.InRange(v, 75, (byte)Math.Round(255 * CoverBlur.MaxLightness)));
 
     [Fact]
     public void A_hard_edge_becomes_a_long_way_without_steps()

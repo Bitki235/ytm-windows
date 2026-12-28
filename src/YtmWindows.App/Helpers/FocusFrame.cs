@@ -22,14 +22,21 @@ public static class FocusFrame
 
     private static bool _byKeyboard;
 
+    /// <summary>
+    /// The mouse was used last. Not the opposite of the above: a screen reader presses buttons without a key that the app could see.
+    /// </summary>
+    public static bool IsByPointer { get; private set; }
+
     /// <summary>Call once, for the content of the main window. The focus events cover menus, dialogs and other windows, too.</summary>
     public static void Attach(UIElement root)
     {
         root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) =>
         {
             _byKeyboard = false;
+            IsByPointer = true;
             if (root.XamlRoot is { } xamlRoot) Hide(FocusManager.GetFocusedElement(xamlRoot));
         }), handledEventsToo: true);
+        root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, _) => IsByPointer = false), handledEventsToo: true);
 
         FocusManager.GettingFocus += (_, e) =>
         {

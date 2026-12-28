@@ -25,6 +25,7 @@ public static class ProblemText
         StreamProblem.TimedOut => "Problem_TimedOut",
         StreamProblem.NoConnection => "Error.NoConnection",
         StreamProblem.NoSpace => "Problem_NoSpace",
+        StreamProblem.NoSound => "Problem_NoSound",
         _ => "Problem_Other",
     });
 }

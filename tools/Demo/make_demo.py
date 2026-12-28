@@ -107,6 +107,10 @@ PLACEHOLDER_ROLES = [
     (re.compile(r"^Info \d+$"), "info"),
 ]
 
+# What people type is in lower case and split into parts, so the names in it are not found like the others
+SUGGESTIONS = {"coldplay": "neon harbor", "christmas lights": "winter lights", "clocks": "night drive", "fix you": "paper planes",
+               "viva la vida": "midnight signals", "yellow": "live"}
+
 LYRICS = """Headlights on the empty road
 Counting signals as they glow
 Every mile a little slower
@@ -371,6 +375,8 @@ def main():
         "player.json": ("player.json", 0), "history.json": ("history.json", 12),
         "artist.json": ("artist.json", 0), "search.json": ("search_all.json", 0),
         "browse_FEmusiccharts.json": ("charts.json", 0), "browse_FEmusiclikedvideos.json": ("library_titles.json", 12),
+        "music_get_search_suggestions.json": ("search_suggestions.json", 0),
+        "playlist_get_add_to_playlist.json": ("playlist_add_dialog.json", 0),
     }
     for name, (fixture, size) in files.items():
         t = Transformer(Faker(), covers, audit)  # names are unique within a page
@@ -387,7 +393,11 @@ def main():
                       ["sectionListRenderer"]["contents"][0]["musicResponsiveHeaderRenderer"])
             header["title"]["runs"][0]["text"] = ALBUMS[0]
             header["secondSubtitle"]["runs"] = [{"text": f"{size} songs"}, {"text": " • "}, {"text": "38 minutes"}]
-        (out / name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        text = json.dumps(data, ensure_ascii=False)
+        if name == "music_get_search_suggestions.json":
+            for real, invented in SUGGESTIONS.items():
+                text = text.replace(real, invented)
+        (out / name).write_text(text, encoding="utf-8")
 
     lyrics = json.loads((FIXTURES / "lyrics.json").read_text(encoding="utf-8"))
     shelf = lyrics["contents"]["sectionListRenderer"]["contents"][0]["musicDescriptionShelfRenderer"]

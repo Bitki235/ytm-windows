@@ -28,7 +28,7 @@
                 <FontIcon Glyph="&#xF8AC;" FontSize="18" />
             </Button>
             <Grid>
-                <Button x:Uid="PlayPauseTip" Style="{StaticResource PlayerPlayButtonStyle}"
+                <Button x:Name="PlayButton" x:Uid="PlayPauseTip" Style="{StaticResource PlayerPlayButtonStyle}"
                         Click="PlayPause_Click" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                     <c:PlayPauseIcon IsPlaying="{x:Bind Player.IsPlaying, Mode=OneWay}" IsBusy="{x:Bind Player.IsBusy, Mode=OneWay}" FontSize="28" />
                 </Button>
@@ -52,11 +52,11 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Uid="NowPlaying" Style="{StaticResource YtmButtonStyle}" Padding="0" MinHeight="0" CornerRadius="{StaticResource YtmPlayerCoverRadius}"
+            <Button x:Uid="NowPlaying" Style="{StaticResource YtmButtonStyle}" BorderThickness="0" Padding="0" MinHeight="0" CornerRadius="{StaticResource YtmPlayerCoverRadius}"
                     VerticalAlignment="Center" Click="Cover_Click" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                 <Grid x:Name="CoverBox" Style="{StaticResource PlayerCoverStyle}">
                     <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="16" Foreground="{StaticResource YtmTextTertiaryBrush}" />
-                    <Image h:Fade.Image="True" h:Fade.KeepLast="True" Source="{x:Bind h:Ui.SquareCover(Player.Current.Thumbnails, CoverBox.Width), Mode=OneWay}" Stretch="UniformToFill"
+                    <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" Source="{x:Bind h:Ui.SquareCover(Player.Current.Thumbnails, CoverBox.Width), Mode=OneWay}" Stretch="UniformToFill"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
             </Button>
@@ -80,12 +80,12 @@
             <!-- Rating next to the title: thumbs up left, thumbs down right -->
             <StackPanel x:Name="Rating" Grid.Column="2" Style="{StaticResource PlayerRatingStyle}" h:Connected.Buttons="True"
                         Visibility="{x:Bind h:Ui.Visible(Player.HasTrack), Mode=OneWay}">
-                <Button x:Name="LikeButton" x:Uid="LikeButton" Style="{StaticResource PlayerThumbButtonStyle}" Click="Like_Click">
+                <c:StateButton x:Name="LikeButton" x:Uid="LikeButton" Style="{StaticResource PlayerThumbButtonStyle}" Click="Like_Click">
                     <c:ThumbIcon x:Name="LikeIcon" FontSize="{StaticResource YtmPlayerThumbSize}" OnFill="True" />
-                </Button>
-                <Button x:Name="DislikeButton" x:Uid="Dislike" Style="{StaticResource PlayerThumbButtonStyle}" Click="Dislike_Click">
+                </c:StateButton>
+                <c:StateButton x:Name="DislikeButton" x:Uid="Dislike" Style="{StaticResource PlayerThumbButtonStyle}" Click="Dislike_Click">
                     <c:ThumbIcon x:Name="DislikeIcon" Down="True" FontSize="{StaticResource YtmPlayerThumbSize}" OnFill="True" />
-                </Button>
+                </c:StateButton>
                 <Button x:Uid="MoreActions" Style="{StaticResource PlayerMoreButtonStyle}" Click="More_Click">
                     <FontIcon Glyph="&#xE712;" FontSize="18" />
                 </Button>
@@ -111,37 +111,37 @@
             <Grid x:Name="Speaker" Background="Transparent"
                   PointerEntered="Volume_PointerEntered" PointerExited="Volume_PointerExited"
                   PointerWheelChanged="Volume_PointerWheelChanged">
-                <Button x:Uid="MuteTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Mute_Click">
+                <c:StateButton x:Uid="MuteTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Mute_Click" IsOn="{x:Bind h:Ui.IsMuted(Player.Volume), Mode=OneWay}">
                     <FontIcon Glyph="{x:Bind h:Ui.VolumeGlyph(Player.Volume), Mode=OneWay}" FontSize="18" />
-                </Button>
+                </c:StateButton>
             </Grid>
-            <Button x:Name="RepeatButton" x:Uid="RepeatTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Repeat_Click" h:Connected.IsSelected="{x:Bind h:Ui.Repeats(Player.Repeat), Mode=OneWay}"
+            <c:StateButton x:Name="RepeatButton" x:Uid="RepeatTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Repeat_Click" h:Connected.IsSelected="{x:Bind h:Ui.Repeats(Player.Repeat), Mode=OneWay}"
                     Background="{x:Bind h:Ui.RepeatFill(Player.Repeat), Mode=OneWay}" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                 <FontIcon Glyph="{x:Bind h:Ui.RepeatGlyph(Player.Repeat), Mode=OneWay}" FontSize="18"
                           Foreground="{x:Bind h:Ui.RepeatIcon(Player.Repeat), Mode=OneWay}" />
-            </Button>
-            <Button x:Name="ShuffleButton" x:Uid="ShuffleTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Shuffle_Click" h:Connected.IsSelected="{x:Bind Player.IsShuffle, Mode=OneWay}"
+            </c:StateButton>
+            <c:StateButton x:Name="ShuffleButton" x:Uid="ShuffleTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Shuffle_Click" h:Connected.IsSelected="{x:Bind Player.IsShuffle, Mode=OneWay}"
                     Background="{x:Bind h:Ui.ToggleFill(Player.IsShuffle), Mode=OneWay}" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                 <FontIcon Glyph="&#xE8B1;" FontSize="18" Foreground="{x:Bind h:Ui.ToggleIcon(Player.IsShuffle), Mode=OneWay}" />
-            </Button>
+            </c:StateButton>
             <Button x:Uid="MiniPlayerTip" Style="{StaticResource PlayerOptionButtonStyle}" Click="Mini_Click">
                 <!-- Picture in picture: a frame with a small filled window at the bottom right -->
                 <PathIcon Width="18" Height="14" Data="F0 M2.5,0 H15.5 A2.5,2.5 0 0 1 18,2.5 V11.5 A2.5,2.5 0 0 1 15.5,14 H2.5 A2.5,2.5 0 0 1 0,11.5 V2.5 A2.5,2.5 0 0 1 2.5,0 Z M2.5,1.4 A1.1,1.1 0 0 0 1.4,2.5 V11.5 A1.1,1.1 0 0 0 2.5,12.6 H15.5 A1.1,1.1 0 0 0 16.6,11.5 V2.5 A1.1,1.1 0 0 0 15.5,1.4 Z M9.4,6.6 H14.2 A0.6,0.6 0 0 1 14.8,7.2 V10.2 A0.6,0.6 0 0 1 14.2,10.8 H9.4 A0.6,0.6 0 0 1 8.8,10.2 V7.2 A0.6,0.6 0 0 1 9.4,6.6 Z" />
             </Button>
-            <Button x:Name="QueueButton" x:Uid="Queue" Style="{StaticResource PlayerOptionButtonStyle}" Click="Queue_Click">
+            <c:StateButton x:Name="QueueButton" Kind="Expander" x:Uid="Queue" Style="{StaticResource PlayerOptionButtonStyle}" Click="Queue_Click">
                 <FontIcon x:Name="QueueIcon" Glyph="&#xE8FD;" FontSize="18" />
-            </Button>
-            <Button x:Name="ExpandButton" x:Uid="NowPlayingExpand" Style="{StaticResource PlayerOptionButtonStyle}" Click="Cover_Click"
+            </c:StateButton>
+            <c:StateButton x:Name="ExpandButton" Kind="Expander" x:Uid="NowPlayingExpand" Style="{StaticResource PlayerOptionButtonStyle}" Click="Cover_Click"
                     IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}">
                 <FontIcon x:Name="ExpandIcon" Glyph="&#xE70E;" FontSize="16" />
-            </Button>
+            </c:StateButton>
         </StackPanel>
 
         <!-- Progress line along the top edge; 16 high so it is easy to hit, the line itself sits on the edge -->
         <Slider x:Name="SeekSlider" x:Uid="SeekSlider" Grid.ColumnSpan="3" Style="{StaticResource PlayerSeekSliderStyle}"
                 Height="16" Margin="{StaticResource YtmProgressMargin}" VerticalAlignment="Top" Minimum="0" StepFrequency="1"
                 Maximum="{x:Bind Player.DurationSeconds, Mode=OneWay}" IsEnabled="{x:Bind Player.HasTrack, Mode=OneWay}"
-                ValueChanged="Seek_ValueChanged" PointerMoved="Seek_PointerMoved" PointerExited="Seek_PointerExited" />
+                ValueChanged="Seek_ValueChanged" GotFocus="Seek_GotFocus" PointerMoved="Seek_PointerMoved" PointerExited="Seek_PointerExited" />
 
         <!-- Time under the pointer, above the line -->
         <Canvas x:Name="SeekTip" Grid.ColumnSpan="3" Margin="{StaticResource YtmProgressMargin}" VerticalAlignment="Top" IsHitTestVisible="False">

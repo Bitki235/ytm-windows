@@ -52,7 +52,7 @@
         </Button>
         <!-- Reaches into the corner, so a maximized window still closes from there -->
         <Button x:Name="CloseButton" x:Uid="CaptionClose" Style="{StaticResource CaptionButtonStyle}" Width="56" Padding="0,0,12,0"
-                BorderBrush="#FFE81123" Click="Close_Click">
+                Click="Close_Click">
             <FontIcon Glyph="&#xE8BB;" FontSize="10" />
         </Button>
     </StackPanel>

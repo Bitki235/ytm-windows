@@ -60,6 +60,20 @@ public sealed partial class LyricsMark : Grid
     /// <summary>Where the shape is, for animations that depend on it.</summary>
     public CompositionObject Shape => _clip;
 
+    /// <summary>Where the shape is at the moment, also on its way. Setting it puts it there at once.</summary>
+    public (double Left, double Top, double Right, double Bottom) Edges
+    {
+        get => (_left.Value, _top.Value, _right.Value, _bottom.Value);
+        set
+        {
+            _left.Set(value.Left);
+            _top.Set(value.Top);
+            _right.Set(value.Right);
+            _bottom.Set(value.Bottom);
+            Round();
+        }
+    }
+
     /// <summary>Fades in with the lines when the lyrics have just come.</summary>
     public void Appear(TimeSpan duration, TimeSpan delay, CompositionEasingFunction ease)
     {

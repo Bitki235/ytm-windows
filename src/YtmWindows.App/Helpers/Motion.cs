@@ -253,6 +253,7 @@ public sealed class ValueMove(CompositionObject target, string property)
         _clock.Reset();
         // Shorter than any frame: a plain value would have to wait for an animation that still runs
         var jump = target.Compositor.CreateScalarKeyFrameAnimation();
+        jump.InsertKeyFrame(0, (float)to); // or the first frame would still show the old number
         jump.InsertKeyFrame(1, (float)to);
         jump.Duration = TimeSpan.FromMilliseconds(1);
         target.StartAnimation(property, jump);

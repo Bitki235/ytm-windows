@@ -23,6 +23,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     {
         InitializeComponent();
         RowKeys.PlayOnEnter(List, VM.PlayFrom);
+        RowKeys.MoveOnArrows(List, MoveRow);
         if (Designs.Get<bool>("YtmCoverWash")) FindName(nameof(Wash));
         DescriptionMore.Content = Loc.Get("More.Content");
         if (_band)
@@ -51,6 +52,9 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
 
     // Below this width (small window with the queue open) cover, title and buttons of the band get smaller
     private const double SmallBandBelow = 660;
+    // And here not all buttons would fit beside the cover: the smallest window with the queue open and larger text of Windows
+    private const double TinyBandBelow = 460;
+    private bool _tiny;
 
     private double _small, _smallFrom; // 1 in a small band, in between while the page changes its width
     private readonly double _titleSize, _titleLine;
@@ -59,6 +63,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     private void FitHead(double width, double widthTo)
     {
         double smallTo = widthTo < SmallBandBelow ? 1 : 0;
+        _tiny = widthTo < TinyBandBelow;
         _small = Reflow.IsOn ? Math.Clamp(Reflow.Mix(_smallFrom, smallTo), 0, 1) : smallTo;
         SizeCover(_small);
         if (Reflow.IsOn && _headTo > 0) HeadPanel.Height = Math.Max(0, Reflow.Mix(_headFrom, _headTo));
@@ -75,7 +80,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         }
     }
 
-    private double CoverSize(double small) => Math.Round(_bandCover * (1 - 0.3 * small));
+    private double CoverSize(double small) => Math.Round(_bandCover * (1 - (_tiny ? 0.55 : 0.3) * small));
 
     private void SizeCover(double small)
     {
@@ -94,6 +99,9 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
             // Round buttons, only the one of play names itself
             foreach (var button in HeadButtons.Children.OfType<Button>().Where(b => b != HeadPlayButton))
                 if (button.Content is StackPanel { Children: [_, TextBlock name] }) name.Visibility = Visibility.Collapsed;
+            Compact(false);
+            HeadButtons.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Compact(HeadButtons.DesiredSize.Width > room);
             return;
         }
         if (small > 0)
@@ -121,6 +129,7 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         // How it is going to look
         var width = HeadWidth(Reflow.To, PageLayout.SideMargin(Reflow.To));
         double small = width < SmallBandBelow ? 1 : 0;
+        _tiny = width < TinyBandBelow;
         SizeCover(small);
         HeadPanel.Height = HeadText.Width = double.NaN;
         HeadText.ClearValue(MaxHeightProperty);
@@ -156,6 +165,22 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         Math.Round(HeadTitle.DesiredSize.Height / (HeadTitle.LineHeight > 0 ? HeadTitle.LineHeight : HeadTitle.FontSize * 1.33)),
         HeadButtons.Children.OfType<Button>().Count(b => b.Content is StackPanel { Children: [_, TextBlock { Visibility: Visibility.Visible }] }));
 
+    /// <summary>The round buttons beside play, if they would not all fit otherwise.</summary>
+    private void Compact(bool compact)
+    {
+        if (HeadPlayButton.Content is StackPanel { Children: [_, TextBlock play] }) play.Visibility = Ui.Visible(!compact);
+        if (compact)
+        {
+            HeadPlayButton.MinWidth = 48;
+            HeadPlayButton.Padding = new Thickness(12, 0, 12, 0);
+            HeadButtons.Spacing = 4;
+            return;
+        }
+        HeadPlayButton.ClearValue(MinWidthProperty);
+        HeadPlayButton.ClearValue(PaddingProperty);
+        HeadButtons.ClearValue(StackPanel.SpacingProperty);
+    }
+
     /// <summary>
     /// Every button has to stay in sight. Without room first the names go, except the one of play, then that one too, and at
     /// last the buttons get narrower. All of them have tooltips.
@@ -170,7 +195,14 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         if (Fits()) return;
         Name(buttons, false);
         if (Fits()) return;
-        foreach (var button in buttons) button.Padding = new Thickness(button == HeadPlayButton ? 24 : 13, 0, button == HeadPlayButton ? 24 : 13, 0);
+        Pad(24, 13);
+        if (Fits()) return;
+        Pad(16, 8);
+
+        void Pad(double play, double others)
+        {
+            foreach (var button in buttons) button.Padding = new Thickness(button == HeadPlayButton ? play : others, 0, button == HeadPlayButton ? play : others, 0);
+        }
 
         bool Fits()
         {
@@ -449,6 +481,16 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
         _dragFrom = -1;
     }
 
+    private bool MoveRow(object item, int by)
+    {
+        if (!VM.CanReorder || item is not TrackItemViewModel row) return false;
+        var from = VM.Tracks.IndexOf(row);
+        if (from < 0 || from + by < 0 || from + by >= VM.Tracks.Count) return false;
+        VM.Tracks.Move(from, from + by);
+        _ = VM.MoveAsync(row, from);
+        return true;
+    }
+
     // One click on ▶ (cover or number) plays; the rest of the row needs a double click. The playing row is left alone,
     // so a second click does not start the song again.
     private void Cover_Tapped(object sender, TappedRoutedEventArgs e)
@@ -461,7 +503,8 @@ public sealed partial class TrackListPage : Page, IReflows, IReloads
     private void List_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         // Delete removes the selected song in own playlists (as in the queue panel)
-        if (e.Key != VirtualKey.Delete || List.SelectedItem is not TrackItemViewModel { RemoveFromPlaylist: { } remove }) return;
+        if (e.Key != VirtualKey.Delete || RowKeys.RowOf(e) is not TrackItemViewModel { RemoveFromPlaylist: { } remove } row) return;
+        RowKeys.FocusNext(List, row);
         remove();
         e.Handled = true;
     }

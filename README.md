@@ -23,13 +23,17 @@ the language and region of Windows, or the ones you choose in the settings.
 - Queue with reordering, shuffle, repeat, autoplay and "start mix", saved as a playlist if you like
 - Synced lyrics that follow the song (plain text where there are none), related tracks and a now-playing view
 - Create, edit and reorder playlists; likes, subscriptions, saving albums and playlists
-- Context menus, keyboard shortcuts (F1), and pasting `music.youtube.com` links into the search box
+- Context menus, and pasting `music.youtube.com` links into the search box
+- Three designs to choose from, see [Look](#look)
+- Works with the keyboard alone, with contrast themes and with larger text, see [Accessibility](#accessibility)
 - Keeps playing in the notification area when you close the window, if you turn it on
+- Songs start quickly: those on the screen are prepared ahead, and the beginnings of songs are kept on disk
+- Waits when the connection is lost, and goes on at the same place
 - Mini player, taskbar buttons, media keys, volume normalisation and audio quality settings
 - Reports playback to your YouTube history, so recommendations keep learning
 - Shows the playing song on your Discord profile, if you turn it on
-- The YouTube Music app on your phone as a remote control, if you turn it on (test)
-- Installer with automatic updates
+- The YouTube Music app on your phone as a remote control, if you turn it on (a test, tried with an iPhone)
+- Installer with automatic updates; nothing else has to be installed by hand
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
@@ -48,7 +52,9 @@ The screenshots show the app's demo mode: every name, cover and lyric in them is
 
 ## Look
 
-The app follows the dark look of the YouTube Music website, built with native WinUI controls:
+The app has three designs. It asks on the first start, and you can switch at any time under **Settings → Appearance → Design**.
+
+*YouTube Music*, the default, follows the dark look of the website, built with native WinUI controls:
 
 - A near-black window with a side bar that collapses to icons, a search field in the title bar and
   the player bar at the bottom with a thin red progress line
@@ -58,16 +64,39 @@ The app follows the dark look of the YouTube Music website, built with native Wi
 - A now-playing page that slides up from the player bar, with up next, lyrics and related songs
 - Lyrics that glide from line to line
 - Grey placeholders while a page loads, soft fades instead of sliding pages
-- Roboto for text and Outfit for headings, Roboto Flex in the Islands design, all under the SIL Open Font License and shipped with
-  the app (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md))
 
-If you want something else, there are two more looks. The app asks on the first start, and you can switch at any time
-under **Settings → Appearance → Design**:
+The other two:
 
 - *Islands*: rounded panes, large buttons and colours taken from the cover of the album, playlist or artist you look at
 - *Floating*: close to Apple Music, with large titles, a slim floating player bar, and albums that colour the whole window
 
-It uses its own logo mark and no YouTube logos or brand fonts.
+<table>
+  <tr>
+    <td><img src="docs/images/islands.png" alt="Album page in the design Islands"></td>
+    <td><img src="docs/images/floating.png" alt="Album page in the design Floating"></td>
+  </tr>
+  <tr>
+    <td align="center">Islands</td>
+    <td align="center">Floating</td>
+  </tr>
+</table>
+
+The fonts Roboto, Outfit and Roboto Flex come with the app, all under the SIL Open Font License (see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). The app uses its own logo mark and no YouTube logos or brand fonts.
+
+## Accessibility
+
+- **Keyboard:** every page, menu and dialog can be used without a mouse, and the focus is always to be seen. F6 goes from area to area, F1 lists
+  all shortcuts.
+- **Screen readers:** buttons, rows and places of the page have names, states such as *liked* or *repeat one* are said, and the next song and notices
+  are read out.
+- **Contrast themes** of Windows apply to all three designs and to the installer, at once.
+- **Text size** of Windows: every page is checked at 200 %, the most used ones also at the largest step, 225 %.
+- With the **animation effects** of Windows off, nothing moves.
+
+Developers check this with a [tool](docs/architecture.md#uicheck) that presses keys and reads names and states like a screen reader, with an imitated contrast theme
+and text size. As far as we know, nobody who depends on a screen reader has tried the app yet. If something is in your way, please
+[open an issue](https://github.com/thiomains/ytm-windows/issues).
 
 ## Install
 
@@ -75,7 +104,7 @@ Download `ytm-windows-win-x64-Setup.exe` (or `win-arm64` for ARM devices) from t
 [latest release](https://github.com/thiomains/ytm-windows/releases/latest) and run it. It installs
 for your user only, without administrator rights, and adds shortcuts to the Start menu and the desktop.
 Under **Options** you can choose another folder or leave out the desktop shortcut. The download contains
-the .NET runtime and the Windows App SDK; you only need the runtime requirements below.
+the .NET runtime and the Windows App SDK, and the app fetches the rest by itself (see [Requirements](#requirements)).
 
 On the first start you pick a design and a few settings, then you sign in.
 
@@ -132,17 +161,18 @@ run on such a PC for now. We do not recommend turning off the protection of your
 Signed releases are on the [roadmap](#roadmap). The [code signing policy](docs/code-signing.md) says what will be signed, by whom
 and who approves it.
 
-To uninstall, use **Settings → Apps → Installed apps** in Windows. A check box lets you delete your data in
+### Uninstall
+
+Use **Settings → Apps → Installed apps** in Windows. A check box lets you delete your data in
 `%LOCALAPPDATA%\YtmWindows` (sign-in, settings, yt-dlp, Deno) as well; by default it is kept.
 
 ## Requirements
 
-- Windows 10 version 2004 (build 19041) or later, or Windows 11, x64 or ARM64. The app is made and used on Windows 11 x64.
-  **Windows 10 and ARM64 are not tested yet**; if something does not work there, please [open an issue](https://github.com/thiomains/ytm-windows/issues)
+- Windows 11, or Windows 10 version 2004 (build 19041) or later, x64 or ARM64. Not all of it has been tried, see [below](#what-has-been-tried)
 - [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for signing in. Windows 11 has it, most PCs with Windows 10 as well;
   if it is missing, the sign-in page links to it
 - A Google account
-- About 150 MB of free disk space for the tools below
+- About 400 MB of free disk space: 230 MB for the app and 150 MB for the tools below. The beginnings of songs take up to 1 GB more; you can set less
 
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) is not part of this repository. The app downloads it
 from the official GitHub releases on first use, verifies its SHA-256 checksum and updates it daily.
@@ -151,6 +181,19 @@ yt-dlp needs a JavaScript runtime for YouTube. If you have [Deno](https://deno.c
 [Node.js](https://nodejs.org/) 22 or later, the app uses that. Otherwise it downloads Deno (over 40 MB)
 from its official GitHub releases on the first start, verifies the checksum as well and looks for a newer version
 once a month. You do not have to install anything yourself.
+
+### What has been tried
+
+| | State |
+|---|---|
+| Windows 11, x64 | The app is made on it and used every day |
+| Windows 11, ARM64 | Only by a script on a server: install, start in all three designs, run yt-dlp and Deno, uninstall. Nobody has heard music from it on a real device yet |
+| Windows 10 | **Not tried yet.** The code avoids what Windows 10 lacks, such as some symbols |
+| Account with Premium | Used every day |
+| Account without Premium | Only tried without an account, where YouTube makes the app wait for the ads as well (a few seconds before a song starts) |
+| Phone as remote control | iPhone. **Android not tried yet** |
+
+If something does not work on your system, or if it does and is not in this table, please [open an issue](https://github.com/thiomains/ytm-windows/issues).
 
 ## Build and run
 
@@ -211,43 +254,12 @@ Never attach a cookie header, raw dumps or `log.txt` itself to an issue: they gi
 
 ## Roadmap
 
-Done in 0.1.0:
-
-- [x] Sign-in, library, search, home feed, artist, album and playlist pages
-- [x] Playback with queue, autoplay, mixes, lyrics and related tracks
-- [x] Create and edit playlists, likes, subscriptions, history
-- [x] Explore: new releases, charts, moods and genres
-- [x] Settings, mini player, taskbar buttons, volume normalisation
-- [x] English and German user interface
-- [x] Installer and automatic updates
-
-Done in 0.2.0:
-
-- [x] A look modelled on the YouTube Music website (player bar at the bottom, colour washes,
-      hover buttons, loading placeholders)
-
-Done in 0.3.0:
-
-- [x] Start playback faster (a song waits less than a second for yt-dlp, visible songs are loaded ahead)
-- [x] Synced lyrics
-- [x] Show the playing song on Discord
-
-Done in 0.8.0:
-
-- [x] Control the app with the YouTube Music app on a phone (test, tried with an iPhone)
-- [x] Translate the remaining German code comments into English
-
-Done in 0.9.0:
-
-- [x] Nothing to install by hand: the app gets Deno by itself
-- [x] Keep playing in the notification area, and run only once
-- [x] Get over a lost connection
-
-Next:
-
-- [ ] Signed installer and app, so SmartScreen no longer warns
+- [ ] Try the app on Windows 10, on a real ARM64 device and with an Android phone
 - [ ] Publish on winget
-- [ ] More languages (translations are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md))
+- [ ] Signed installer and app, so that SmartScreen no longer warns
+- [ ] More languages (translations are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md#translations))
+
+What is already there is under [Features](#features), and what came with which version in the [changelog](CHANGELOG.md).
 
 Not planned: podcasts, comments, uploads, casting to other devices, account switching and a video view.
 

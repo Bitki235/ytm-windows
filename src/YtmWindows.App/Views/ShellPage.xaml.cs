@@ -23,8 +23,20 @@ using YtmWindows.Core.Updates;
 
 namespace YtmWindows.App.Views;
 
+/// <summary>What was open in a shell that has to be built again.</summary>
+public sealed record ShellPlace(Type? Page, object? Parameter, bool Queue, bool Player);
+
 public sealed partial class ShellPage : Page
 {
+    public ShellPlace Place => new(ContentFrame.Content?.GetType(), CurrentParameter, IsNowPlayingOpen ? _queueBeforeNowPlaying : IsQueueOpen, IsNowPlayingOpen);
+
+    public void Restore(ShellPlace place)
+    {
+        if (place.Page is { } page) Navigate(page, place.Parameter);
+        if (place.Queue) SetQueueOpen(true, glide: false);
+        if (place.Player) DispatcherQueue.TryEnqueue(OpenNowPlaying); // needs the layout
+    }
+
     private readonly PlaybackService _playback = App.Services.GetRequiredService<PlaybackService>();
     private readonly LikeService _likes = App.Services.GetRequiredService<LikeService>();
     private readonly YouTubeMusicApi _api = App.Services.GetRequiredService<YouTubeMusicApi>();
@@ -34,6 +46,7 @@ public sealed partial class ShellPage : Page
     private readonly RuntimeSetup _runtime = App.Services.GetRequiredService<RuntimeSetup>();
     private readonly ConnectionMonitor _connection = App.Services.GetRequiredService<ConnectionMonitor>();
     private readonly DispatcherQueueTimer _errorTimer;
+    private readonly PageFocus _pageFocus;
     /// <summary>Below this window width the side bar is the narrow strip unless the menu button opened it.</summary>
     private readonly double _narrowWidth = Designs.Get<double>("YtmNarrowWidth");
     private bool _narrowOpened;
@@ -69,6 +82,8 @@ public sealed partial class ShellPage : Page
             if (entry.Icon is FontIcon icon) icon.FontSize = Designs.Get<double>("YtmNavIconSize");
         }
         if (_tall) UseTallSideBar();
+        _pageFocus = new PageFocus(ContentFrame);
+        FitText();
         Player.SizeChanged += (_, _) => UpdatePlayerSpace();
         Player.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
         {
@@ -86,9 +101,13 @@ public sealed partial class ShellPage : Page
         _errorTimer = DispatcherQueue.CreateTimer();
         _errorTimer.Tick += (_, _) =>
         {
+            if (HasFocus(ErrorBar)) return; // somebody is reading it; looks again after the same time
             _errorTimer.Stop();
             Fade.To(ErrorBar, 0, done: () => { ErrorBar.IsOpen = false; ErrorBar.Opacity = 1; });
         };
+
+        foreach (var bar in new[] { ErrorBar, UpdateBar, RuntimeProgressBar, RuntimeBar })
+            bar.Closing += (_, _) => { if (HasFocus(bar)) LeaveNotice(); };
 
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
@@ -114,17 +133,38 @@ public sealed partial class ShellPage : Page
         };
         KeyboardAccelerators.Add(find);
 
-        // Esc closes "Now playing" (the search field handles Esc itself first), before that the side bar above it
+        // Esc closes "Now playing" (the search field handles Esc itself first), before that the side bar above it, and the queue
+        // for whoever is in there
         var escape = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Escape };
         escape.Invoked += (_, e) =>
         {
-            if (!IsNowPlayingOpen) return;
+            if (!IsNowPlayingOpen && !HasFocus(Queue)) return;
             e.Handled = true;
             if (_drawerOpen) CloseDrawer();
-            else CloseNowPlaying();
+            else if (IsNowPlayingOpen) CloseNowPlaying();
+            else ToggleQueue();
         };
         KeyboardAccelerators.Add(escape);
         KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    /// <summary>The frame has fixed measures. With larger text the search box and the queue get as much more room as there is.</summary>
+    private void FitText()
+    {
+        var scale = Ui.TextScale;
+        if (scale <= 1) return;
+        const double lineHeight = 1.36;
+        var style = new Style(typeof(TextBox)) { BasedOn = SearchBox.TextBoxStyle };
+        var font = (double)Value(SearchBox.TextBoxStyle, TextBox.FontSizeProperty)!;
+        var padding = (Thickness)Value(SearchBox.TextBoxStyle, Control.PaddingProperty)!;
+        var line = font * scale * lineHeight;
+        SearchBox.Height = Math.Clamp(line + 8, SearchBox.Height, Designs.Get<GridLength>("YtmTopBarHeight").Value - 8);
+        var above = Math.Max(0, (SearchBox.Height - line) / 2 - 1);
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(padding.Left, above, padding.Right, above)));
+        SearchBox.TextBoxStyle = style;
+        Queue.Width *= QueuePanel.Growth(scale);
+
+        static object? Value(Style style, DependencyProperty property) => style.Setters.OfType<Setter>().First(s => s.Property == property).Value;
     }
 
     // ---------- Side bar over the whole height (YtmTallSideBar) ----------
@@ -174,7 +214,7 @@ public sealed partial class ShellPage : Page
         AccountButton.Margin = new Thickness(8);
         AccountButton.MinHeight = 44;
         if (AccountButton.Flyout is { } menu) menu.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft;
-        var foot = new Border { BorderBrush = Ui.AppBrush("YtmFill10Brush"), BorderThickness = new Thickness(0, 1, 0, 0), Child = AccountButton };
+        var foot = new Border { BorderBrush = Ui.AppBrush("YtmLineBrush"), BorderThickness = new Thickness(0, 1, 0, 0), Child = AccountButton };
         Grid.SetRow(foot, 3);
         Sidebar.Children.Add(foot);
     }
@@ -193,6 +233,7 @@ public sealed partial class ShellPage : Page
     /// <summary>The symbols have the colour of the app, on the colours of a cover they are white.</summary>
     private void ColorNavIcons(bool tinted)
     {
+        if (Contrast.IsOn) return; // there they need the colour of the text, which stands on a fill when the entry is selected
         foreach (var button in NavButtons) EntryOf(button).Icon.Foreground = Ui.AppBrush(tinted ? "YtmTextBrush" : "BrandBrush");
     }
 
@@ -245,6 +286,8 @@ public sealed partial class ShellPage : Page
         (Loc.Get("Shortcut9.Keys"), Loc.Get("Shortcut9.Action")),
         (Loc.Get("Shortcut10.Keys"), Loc.Get("Shortcut10.Action")),
         (Loc.Get("Shortcut11.Keys"), Loc.Get("Shortcut11.Action")),
+        (Loc.Get("Shortcut13.Keys"), Loc.Get("Shortcut13.Action")),
+        (Loc.Get("Shortcut14.Keys"), Loc.Get("Shortcut14.Action")),
         (Loc.Get("Shortcut12.Keys"), Loc.Get("Shortcut12.Action")),
     ];
 
@@ -258,14 +301,16 @@ public sealed partial class ShellPage : Page
         Key(Windows.System.VirtualKey.Left, ctrl, () => _playback.Previous(), withTrack: true);
         Key(Windows.System.VirtualKey.Right, shift, () => SeekBy(10), withTrack: true);
         Key(Windows.System.VirtualKey.Left, shift, () => SeekBy(-10), withTrack: true);
-        Key(Windows.System.VirtualKey.Up, ctrl, () => _playback.StepVolume(1));
-        Key(Windows.System.VirtualKey.Down, ctrl, () => _playback.StepVolume(-1));
-        Key(Windows.System.VirtualKey.M, default, _playback.ToggleMute);
-        Key(Windows.System.VirtualKey.S, default, () => _playback.IsShuffle = !_playback.IsShuffle, withTrack: true);
-        Key(Windows.System.VirtualKey.R, default, _playback.CycleRepeat, withTrack: true);
+        Key(Windows.System.VirtualKey.Up, ctrl, () => StepVolume(1));
+        Key(Windows.System.VirtualKey.Down, ctrl, () => StepVolume(-1));
+        Key(Windows.System.VirtualKey.M, default, ToggleMute);
+        Key(Windows.System.VirtualKey.S, default, ToggleShuffle, withTrack: true);
+        Key(Windows.System.VirtualKey.R, default, CycleRepeat, withTrack: true);
         Key((Windows.System.VirtualKey)188, ctrl, OpenSettings, whileTyping: true); // Ctrl+, as usual in Windows apps
         Key(Windows.System.VirtualKey.M, ctrl | shift, MiniPlayerWindow.Toggle, whileTyping: true);
         Key(Windows.System.VirtualKey.F1, default, () => _ = ShowShortcutsAsync(), whileTyping: true);
+        Key(Windows.System.VirtualKey.F6, default, () => NextArea(1), whileTyping: true);
+        Key(Windows.System.VirtualKey.F6, shift, () => NextArea(-1), whileTyping: true);
         Key(Windows.System.VirtualKey.Left, Windows.System.VirtualKeyModifiers.Menu, GoBack); // Alt+Left as in browsers
     }
 
@@ -292,6 +337,59 @@ public sealed partial class ShellPage : Page
         if (key is (>= Windows.System.VirtualKey.Left and <= Windows.System.VirtualKey.Down) or Windows.System.VirtualKey.Space
             && modifiers is Windows.System.VirtualKeyModifiers.Control or Windows.System.VirtualKeyModifiers.Shift)
             _previewKeys[(key, modifiers)] = TryRun;
+    }
+
+    /// <summary>The focus is somewhere else, so nothing else would say what a shortcut has done.</summary>
+    private void Say(string text) => Speech.Say(Player.Voice, text, "shortcut");
+
+    private void StepVolume(int steps)
+    {
+        _playback.StepVolume(steps);
+        Say(Loc.Get("Say_Volume", Math.Round(_playback.Volume)));
+    }
+
+    private void ToggleMute()
+    {
+        _playback.ToggleMute();
+        Say(Ui.IsMuted(_playback.Volume) ? Loc.Get("Say_Muted") : Loc.Get("Say_Volume", Math.Round(_playback.Volume)));
+    }
+
+    private void ToggleShuffle()
+    {
+        _playback.IsShuffle = !_playback.IsShuffle;
+        Say(Loc.Get(_playback.IsShuffle ? "Say_ShuffleOn" : "Say_ShuffleOff"));
+    }
+
+    private void CycleRepeat()
+    {
+        _playback.CycleRepeat();
+        Say(_playback.Repeat == RepeatMode.Off ? Loc.Get("Say_RepeatOff") : Ui.RepeatName(_playback.Repeat));
+    }
+
+    /// <summary>Where the keyboard was before F6 took it to a notice.</summary>
+    private WeakReference<DependencyObject?>? _beforeNotice;
+
+    private void LeaveNotice()
+    {
+        if (_beforeNotice?.TryGetTarget(out var before) == true && PageFocus.Give(before)) return;
+        PageFocus.Give(FocusManager.FindFirstFocusableElement(PagePane.Visibility == Visibility.Visible ? PagePane : Player));
+    }
+
+    /// <summary>
+    /// F6 goes from one area of the window to the next, as in other programs of Windows: with Tab alone the way from the page to the
+    /// player leads through every row in between.
+    /// </summary>
+    private void NextArea(int direction)
+    {
+        FrameworkElement[] areas = [.. new FrameworkElement[] { ErrorBar, Notices, SearchField, Sidebar, IsNowPlayingOpen ? NowPlaying : PagePane, Queue, Player }
+            .Where(a => a.Visibility == Visibility.Visible && a.ActualWidth > 0)];
+        var at = Array.FindIndex(areas, HasFocus);
+        if (at >= 0 && areas[at] != ErrorBar && areas[at] != Notices) _beforeNotice = new(FocusManager.GetFocusedElement(XamlRoot) as DependencyObject);
+        for (var i = 1; i <= areas.Length; i++)
+        {
+            var next = areas[((at < 0 && direction > 0 ? -1 : Math.Max(at, 0)) + direction * i + areas.Length * 2) % areas.Length];
+            if (PageFocus.Give(FocusManager.FindFirstFocusableElement(next), FocusState.Keyboard)) return;
+        }
     }
 
     private readonly Dictionary<(Windows.System.VirtualKey, Windows.System.VirtualKeyModifiers), Func<bool>> _previewKeys = [];
@@ -332,7 +430,8 @@ public sealed partial class ShellPage : Page
         for (var i = 0; i < Shortcuts.Length; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var keys = new TextBlock { Text = Shortcuts[i].Keys, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+            // The width is only reached with larger text; the description would have no room left otherwise
+            var keys = new TextBlock { Text = Shortcuts[i].Keys, TextWrapping = TextWrapping.Wrap, MaxWidth = 250, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
             var action = new TextBlock { Text = Shortcuts[i].Action, TextWrapping = TextWrapping.Wrap };
             Grid.SetRow(keys, i);
             Grid.SetRow(action, i);
@@ -438,6 +537,7 @@ public sealed partial class ShellPage : Page
                 ShowRuntimeFailure(state.Error!);
                 break;
             default:
+                if (before.Step == RuntimeStep.Downloading) Speech.Say(Player.Voice, Loc.Get("Runtime_Ready"), "runtime");
                 if (_errorWaitsFor == Missing.Runtime) ErrorBar.IsOpen = false;
                 break;
         }
@@ -468,10 +568,14 @@ public sealed partial class ShellPage : Page
 
     private void OnWindowActivated(object sender, WindowActivatedEventArgs e)
     {
-        if (e.WindowActivationState == WindowActivationState.Deactivated) return;
+        _isActive = e.WindowActivationState != WindowActivationState.Deactivated;
+        if (!_isActive) return;
         _ = _runtime.ReturnAsync();
         if (_connection.IsLost) _connection.Hurry();
     }
+
+    /// <summary>A song that changes while the user works in another program is not read out there.</summary>
+    private bool _isActive = true;
 
     private void OnConnectionReturned() => DispatcherQueue.TryEnqueue(async () =>
     {
@@ -509,6 +613,7 @@ public sealed partial class ShellPage : Page
         if (bar.IsOpen)
         {
             Fade.To(bar, 1); // it may be on its way out
+            Speech.Say(bar, bar.Title.Length > 0 ? $"{bar.Title}. {bar.Message}" : bar.Message, "notice"); // only opening it speaks by itself
             return;
         }
         bar.IsOpen = true;
@@ -523,6 +628,7 @@ public sealed partial class ShellPage : Page
         _sideMove.Stop();
         _queueMove.Stop();
         _barMove.Stop();
+        _pageFocus.Stop();
         App.MainWindow.Activated -= OnWindowActivated;
         _runtime.Changed -= OnRuntimeChanged;
         _connection.Returned -= OnConnectionReturned;
@@ -566,6 +672,7 @@ public sealed partial class ShellPage : Page
         _sideMove.Stop();
         _queueMove.Stop();
         _barMove.Stop();
+        _pageFocus.Stop();
         Player.StopTimers();
         Queue.StopTimers();
         NowQueue.StopTimers();
@@ -645,7 +752,7 @@ public sealed partial class ShellPage : Page
 
     // ---------- Side bar (6B.5–6B.8) ----------
 
-    private Button[] NavButtons => [NavHome, NavExplore, NavLibrary];
+    private StateButton[] NavButtons => [NavHome, NavExplore, NavLibrary];
 
     private static NavEntry EntryOf(Button button) => (NavEntry)button.Content;
 
@@ -679,6 +786,7 @@ public sealed partial class ShellPage : Page
         var open = (narrow ? _narrowOpened : !_settings.Current.SidebarCollapsed) ? 1 : 0;
         if (glide) MoveFrame(_sideMove, open);
         else _sideMove.Set(open);
+        MenuButton.IsOn = open == 1;
     }
 
     private const double StripPadding = 4;
@@ -744,6 +852,16 @@ public sealed partial class ShellPage : Page
             var width = PageWidth(move == _sideMove ? to : _sideMove.Target, move == _queueMove ? to : _queueMove.Target);
             if (width > 0) Reflow.Begin(ContentFrame, PageWidth(_sideMove.Value, _queueMove.Value), width);
         }
+        // The player page beside the side bar gets another width, too
+        if (Motion.IsOn && move == _sideMove && IsNowPlayingOpen && Grid.GetColumn(NowPlaying) > 0)
+        {
+            NowQueue.BeginTurn(() =>
+            {
+                SideColumn.Width = new GridLength(SideWidth(to));
+                LayoutRoot.UpdateLayout();
+            });
+            SideColumn.Width = new GridLength(SideWidth(_sideMove.Value));
+        }
         move.Go(to);
     }
 
@@ -763,6 +881,7 @@ public sealed partial class ShellPage : Page
     {
         if (FrameMoves) return;
         Reflow.End();
+        NowQueue.EndTurn();
         AlignSearch();
     }
 
@@ -780,7 +899,7 @@ public sealed partial class ShellPage : Page
     private bool _drawerShown; // still true while it slides out
     private readonly SlideMove _drawerSlide;
 
-    private double DrawerHidden => -240 - Sidebar.Margin.Left;
+    private double DrawerHidden => -Designs.Get<double>("YtmSideBarWidth") - Sidebar.Margin.Left;
 
     private void OpenDrawer()
     {
@@ -791,7 +910,7 @@ public sealed partial class ShellPage : Page
             // Out of its column, so neither the page nor the search box moves
             Grid.SetColumnSpan(Sidebar, 3);
             Sidebar.HorizontalAlignment = HorizontalAlignment.Left;
-            Sidebar.Width = 240;
+            Sidebar.Width = Designs.Get<double>("YtmSideBarWidth");
             Sidebar.Background = Ui.AppBrush("YtmDrawerBrush");
             Canvas.SetZIndex(Sidebar, 2);
             PlaceSidebar(_sideMove.Value);
@@ -800,12 +919,17 @@ public sealed partial class ShellPage : Page
         }
         _drawerSlide.Go(SideSlide.X, 0);
         Fade.To(DrawerShade, 1);
+        MenuButton.IsOn = true;
+        CoverPage();
+        if (!FocusFrame.IsByPointer) NavHome.Focus(FocusState.Programmatic);
     }
 
     private void CloseDrawer()
     {
         if (!_drawerOpen) return;
         _drawerOpen = false;
+        MenuButton.IsOn = false;
+        if (HasFocus(Sidebar)) MenuButton.Focus(FocusState.Programmatic);
         _drawerSlide.Go(SideSlide.X, DrawerHidden, () => { if (!_drawerOpen) ResetDrawer(); });
         Fade.To(DrawerShade, 0);
     }
@@ -824,6 +948,7 @@ public sealed partial class ShellPage : Page
         Canvas.SetZIndex(Sidebar, 0);
         DrawerShade.Visibility = Visibility.Collapsed;
         PlaceSidebar(_sideMove.Value);
+        CoverPage();
     }
 
     private void DrawerShade_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -879,18 +1004,19 @@ public sealed partial class ShellPage : Page
     /// </summary>
     private void AlignSearch()
     {
-        if (ContentFrame.ActualWidth <= 0) return;
+        var width = PagePane.Visibility == Visibility.Visible ? ContentFrame.ActualWidth : PageWidth(_sideMove.Value, _queueMove.Value);
+        if (width <= 0) return;
         if (_tall)
         {
             // The back button over the edge of the content, the search at the right end, clear of the queue
             var queue = (_nowOpen ? 0 : QueueColumn.Width.Value) - CaptionColumn.Width.Value - HeadActions.ActualWidth; // the player page covers it
-            SearchArea.Margin = new Thickness(PageLayout.MarginNow(ContentFrame.ActualWidth) + PageLayout.ItemInset, 0, Math.Max(0, queue) + 12, 0);
+            SearchArea.Margin = new Thickness(PageLayout.MarginNow(width) + PageLayout.ItemInset, 0, Math.Max(0, queue) + 12, 0);
             if (FrameMoves) return;
             SearchArea.UpdateLayout();
             UpdateTitleBar();
             return;
         }
-        var contentLeft = SideColumn.Width.Value + PagePane.Margin.Left + PageLayout.MarginNow(ContentFrame.ActualWidth) + PageLayout.ItemInset;
+        var contentLeft = SideColumn.Width.Value + PagePane.Margin.Left + PageLayout.MarginNow(width) + PageLayout.ItemInset;
         var areaLeft = TopBar.ColumnDefinitions[0].ActualWidth;
         var before = SearchArea.ColumnSpacing + (BackButton.Visibility == Visibility.Visible ? BackButton.Width : 0);
         var margin = new Thickness(Math.Max(4, contentLeft - areaLeft - before), 0, 16, 0);
@@ -947,6 +1073,7 @@ public sealed partial class ShellPage : Page
     {
         Player.ShowQueueOpen(open);
         if (open && !Queue.IsOpen) Queue.IsOpen = true;
+        if (!open && HasFocus(Queue)) Player.FocusButton(queue: true);
         if (glide) MoveFrame(_queueMove, open ? 1 : 0);
         else _queueMove.Set(open ? 1 : 0);
     }
@@ -990,6 +1117,8 @@ public sealed partial class ShellPage : Page
         {
             // It was covered on the way
             if (IsQueueOpen) _queueMove.Set(0);
+            _covered = true;
+            CoverPage();
             return;
         }
         NowPlaying.Visibility = Visibility.Collapsed;
@@ -1025,6 +1154,7 @@ public sealed partial class ShellPage : Page
     public void CloseNowPlaying()
     {
         if (!IsNowPlayingOpen) return;
+        var focused = HasFocus(NowPlaying) || _drawerOpen && HasFocus(Sidebar);
         GlideSearch(() =>
         {
             _nowOpen = false;
@@ -1035,13 +1165,34 @@ public sealed partial class ShellPage : Page
         if (_drawerShown) Fade.To(DrawerShade, 0);
         ShowNowWash();
         FollowCover();
+        _covered = false;
+        CoverPage();
         SlideNowPlaying(open: false);
         Player.ShowNowPlayingOpen(false);
+        if (focused) Player.FocusButton(queue: false);
+    }
+
+    /// <summary>The player page is open and stands still.</summary>
+    private bool _covered;
+
+    private bool HasFocus(UIElement part) =>
+        XamlRoot is { } root && PageFocus.Contains(part, FocusManager.GetFocusedElement(root) as DependencyObject);
+
+    /// <summary>
+    /// What lies below the player page must not get the keyboard, nor be read by a screen reader. It is away while that page stands
+    /// still, and back before it moves.
+    /// </summary>
+    private void CoverPage()
+    {
+        PagePane.Visibility = Ui.Collapsed(_covered);
+        Sidebar.Visibility = Ui.Collapsed(_covered && Grid.GetColumn(NowPlaying) == 0 && !_drawerShown);
     }
 
     private void OnPlaybackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(PlaybackService.Current)) return;
+        if (_playback.Current is { } song && _isActive)
+            Speech.Say(Player.Voice, song.ArtistsText.Length > 0 ? $"{song.Title}, {song.ArtistsText}" : song.Title, "song");
         if (ShowsSong) FollowCover();
         if (_playback.Current is null) CloseNowPlaying();
         else if (IsNowPlayingOpen)
@@ -1682,6 +1833,7 @@ public sealed partial class ShellPage : Page
             var selected = tag is not null && tag.Equals(button.Tag);
             button.Background = Ui.AppBrush(selected ? "YtmContainerBrush" : "TransparentBrush");
             button.Foreground = Ui.AppBrush(selected ? "YtmOnContainerBrush" : "YtmTextBrush");
+            button.IsOn = selected;
         }
         // The clock to the history belongs to the library pages, as on the web
         var history = page == typeof(LibraryPage) || CurrentParameter is TrackListArgs { BrowseId: YouTubeMusicApi.LibraryTitlesBrowseId }

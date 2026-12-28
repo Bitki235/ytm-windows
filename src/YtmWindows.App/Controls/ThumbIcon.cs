@@ -68,6 +68,7 @@ public sealed partial class ThumbIcon : UserControl
         var icon = Create(Down, IsOn);
         icon.Foreground = Ui.ThumbIcon(IsOn, OnFill);
         if (icon is FontIcon font) font.FontSize = FontSize;
+        if (_button is StateButton state) state.IsOn = IsOn;
         Content = icon is PathIcon ? new Viewbox { Width = FontSize * 1.2, Height = FontSize * 1.2, Child = icon } : icon;
     }
 

@@ -9,6 +9,7 @@
 | `src/YtmWindows.Setup` | The windows for installing and uninstalling (WPF on the .NET Framework 4.8) around Velopack |
 | `tests/YtmWindows.Core.Tests` | xUnit tests for Core, using JSON fixtures |
 | `tools/FixtureDump` | Developer tool that records API responses (not part of the solution) |
+| `tools/UiCheck` | Uses the app with the keyboard and reads it like a screen reader, unseen (not part of the solution) |
 
 ## Conventions
 
@@ -50,6 +51,7 @@
 - A song clicked during the download waits up to 30 seconds (`MaxRuntimeWait`), then it is resolved without a runtime. When Deno arrives, `RuntimeSetup.Provided` forgets the stream addresses found until then, they are of lower quality.
 - `YTM_IGNORE_RUNTIMES=1` behaves like a PC without Deno and Node.js, to test the real download. It only works together with `YTM_DATA_DIR`.
 - When all runs fail, `StreamResolveException.Combine` keeps the message of the last signed-in run (the anonymous one calls every private song "Private video"), picks a `StreamProblem` that `ProblemText` puts into words, and lists all runs in `Details`, which the notice folds out (`Controls/NoticeDetails`). Details contain no paths, they are meant for bug reports. `NoSpace` means a full disk: yt-dlp unpacks itself into the temp folder of Windows for every run, so new songs fail while those with a saved URL still play.
+- When Windows cannot open the sound output (`PlayerErrors`, for example without any device), `PlaybackService` stays with the song and does not skip: no other would play either. The first error only leads to another try, as with every other one, because a device may be changing at that moment.
 - The other runs use plain yt-dlp without plugin and cache and wait with `-a -`.
 - yt-dlp is not copied into the app on purpose: YouTube changes often, and yt-dlp updates itself daily without an app release.
 - The cookie file is written right before the address is handed over and deleted when the process has ended.
@@ -110,6 +112,9 @@ music.youtube.com would go on in there and renew the cookies.
 - `api/get` finds most songs by artist, title and length. Otherwise `api/search` runs with a cleaned title, and only a
   result with the same title and artist counts. The length must match within about two seconds, otherwise the lines of
   a live or video version would run out of step.
+- The app names itself in the `User-Agent` and with its ID from the developer portal of LRCLIB (`Lrclib-App-Id`, public, set in
+  `App.xaml.cs`), which gives higher limits. An ID that LRCLIB does not know gets a 401, so the application there must stay.
+  After a 429 nothing is asked for as long as `Retry-After` says, and up to 30 % longer; until then the plain text shows.
 - LRCLIB answers are kept in memory for the last 20 songs only, never on disk.
 - A pause of at least four seconds, also before the first line, is a line with an empty text (`LrcParser`).
 - `Controls/LyricsView` shows both kinds. Everything that moves there runs in the compositor, so it stays smooth
@@ -133,6 +138,10 @@ music.youtube.com would go on in there and renew the cookies.
 - `Controls/LyricsPanel` gives every line its place at rest, in the size it is sung in (`Core/LyricsRows`). Smaller lines and the
   room around the line being sung are transforms, so following the song needs no new layout, and clicks still meet the right line.
   Lines have a template without visual states or transitions (see the first pitfall below).
+- While the side bar folds, the lines have the layout of the end from the first frame on, in the size and at the places they had
+  before, and go from there (`BeginTurn`): the text grows with the view, the line being sung stays where it is, and a line that gets
+  other rows fades over (`Cross`). Scrolling arrives some frames after the layout, so `Hold` draws the lines as if it was there already.
+  In `Depth` the compositor scales the text, because XAML draws every blurred line anew for each size.
 - It follows `PlaybackService.PositionSeconds` (four times a second) plus a one-shot timer that fires exactly when the
   next line starts. Lines light up 0.2 seconds early. Quick lines shorten all animations (`_glide`).
 - After the user scrolls, the view is left alone for four seconds. With Windows animations off nothing moves.
@@ -229,9 +238,9 @@ order in `tools/pack.ps1` has to stop twice:
 - `DiscordIpcClient` connects only while there is something to show and retries after 0.5 seconds, doubling up to a minute.
 - Demo mode never talks to Discord. `YTM_DISCORD_PIPE=<name>` uses another pipe name, to test against a server of your own (also in demo mode).
 
-## Phone remote (prototype)
+## Phone remote
 
-- With `PhoneRemote` on, the YouTube Music app on a phone lists this computer in its cast menu and controls the player. This is not Google Cast, which needs a certificate from Google, but the older way of televisions. Nothing of it is documented by YouTube, so it can break at any time. The open source project yt-cast-receiver (MIT) and its issue 11 show the current state.
+- A test that is off by default, tried with an iPhone only. With `PhoneRemote` on, the YouTube Music app on a phone lists this computer in its cast menu and controls the player. This is not Google Cast, which needs a certificate from Google, but the older way of televisions. Nothing of it is documented by YouTube, so it can break at any time. The open source project yt-cast-receiver (MIT) and its issue 11 show the current state.
 - `DialServer` (Core) answers the search of the phone (SSDP, port 1900) and takes its pairing code on a small web server on a free port. It only answers private addresses and refuses requests of web pages (`Origin`, host names). It is written from the DIAL specification; the library behind yt-cast-receiver is not free for every use.
 - `LoungeConnection` (Core) joins YouTube's lounge as an anonymous screen, without the cookies of the account. All commands and answers go through it, not through the home network. The screen ID and its secret are kept encrypted in `screen.bin`. Without the secret YouTube Music connects but shows nothing.
 - `RemoteReceiver` (Core) turns commands into calls of `IRemotePlayer` and tells the phone what has changed. `PhoneRemoteService` (App) looks twice a second and gets title and cover for the bare IDs from `music/get_queue`.
@@ -239,7 +248,7 @@ order in `tools/pack.ps1` has to stop twice:
 - `YTM_REMOTE_LOCAL=1` stays on 127.0.0.1, so that tests do not make the firewall ask; the port is in the log. Demo mode never connects.
 - The name in the cast menu is `PhoneName`, or `YTM` and the name of the computer. A new name opens a new connection, so connected phones have to choose the computer again.
 - Shuffle and repeat are `setPlaylistMode` (on and off only) and `setLoopMode` (also "repeat one"), answered with `onPlaylistModeChanged` and `onLoopModeChanged`. YouTube passes `setLoopMode` on only when both sides name the capability `mlm`. The names come from YouTube's public script for televisions.
-- The iPhone does not use `setPlaylistMode` for shuffle. It shuffles its list and sends all of it again (`setPlaylist`) with the playing song in front. `PhoneRemoteService` lets the song play on then, and `PlayQueue` takes the new order over as shuffled, so that turning shuffle off here brings the old one back. Whether the iPhone shows `onLoopModeChanged` is open.
+- The iPhone does not use `setPlaylistMode` for shuffle. It shuffles its list and sends all of it again (`setPlaylist`) with the playing song in front. `PhoneRemoteService` lets the song play on then, and `PlayQueue` takes the new order over as shuffled, so that turning shuffle off here brings the old one back. It does not show the repeat mode of the computer, although it gets `onLoopModeChanged` (seen in the log, December 2026).
 - Ratings do not go through the lounge. While a phone is connected and a song plays, `LikeService.RefreshAsync` asks for its rating every 20 seconds.
 - The volume buttons of the iPhone come as `setVolume` with a `delta` of 5 or -5. They count as one step of `PlaybackService.StepVolume`, like a notch of the mouse wheel.
 - The log names every command from the phone (`From the phone: …`) and what a new phone can do, without songs and names.
@@ -255,11 +264,12 @@ never leaves the process, and `DemoStreamResolver` plays a silent WAV file. The 
 
 Create the folder with `python tools/Demo/make_demo.py <folder>`. The script takes the test fixtures, replaces all
 names with invented ones, translates the German server strings, fills short lists up and draws abstract covers.
-Use it for screenshots (the README images come from it) and for UI work without an account. It covers home,
+Use it for screenshots and for UI work without an account. The pictures of the README are taken with [UiCheck](#uicheck)
+(`"shot home"`) in the size the window has at the start. It covers home,
 explore, charts, an album, a playlist, an artist, a search, the library playlists and saved songs, history, up next,
 lyrics (plain and synced) and related songs. Pages without a demo file show up empty. `YTM_DEMO_DELAY=<ms>` holds every answer
 back by that long, to look at loading placeholders and fades. `YTM_DEMO_PROBLEM=<name>` makes every song fail with that
-`StreamProblem` (`NoJsRuntime`, `OldJsRuntime`, `Private`, …), to look at the notices. With the first two the app also tries to
+`StreamProblem` (`NoJsRuntime`, `OldJsRuntime`, `Private`, `NoSound`, …), to look at the notices. With the first two the app also tries to
 get Deno, and `YTM_DEMO_DOWNLOAD` says how that goes: a number stops at that percentage, `100` arrives after five seconds, `full`
 is a full disk, `blocked` a file that Windows does not start; without it there is no connection. `YTM_DEMO_PAGE=<name>` opens a page
 right after the start: `settings`, `search`, `artist`, `album`, `onboarding`, `login` or an entry of the side bar.
@@ -299,8 +309,9 @@ Shapes: covers 8 px corner radius (4 px in rows), chips 8 px, pill buttons fully
 
 ### Designs
 
-`Helpers/Designs.Load` puts three dictionaries into the app resources, in this order: the design file (colours, corners,
-fonts, measures of the frame), `Styles/Theme.xaml` (control styles made from these values) and `Styles/Templates.xaml`.
+`Helpers/Designs.Load` puts these dictionaries into the app resources, in this order: the design file (colours, corners,
+fonts, measures of the frame), a file of `Styles/Contrast` (see [Accessibility](#accessibility)), `Styles/Theme.xaml` (control styles made
+from these values) and `Styles/Templates.xaml`.
 Pages and styles are the same for all designs. They read their values while XAML loads, so a change in the settings
 swaps the dictionaries and builds the shell again (`MainWindow.ApplyDesign`, then `ShowShell`); playback goes on.
 
@@ -403,8 +414,8 @@ clicked. The progress line on top of the player bar is a `Slider` with `Progress
 The minimize, maximize and close buttons are our own (`Controls/CaptionButtons.xaml`, on top of every page in `MainWindow`),
 registered with Windows as non-client regions: XAML gets no pointer events there, and Windows minimizes and maximizes by
 itself, so only close is handled in code. Windows also empties these regions whenever the window moves; `RegionsChanged`
-puts them back. The control outlives a change of the design, so it takes its look in `ApplyDesign` and not from XAML. The mini
-player keeps the button Windows draws (`Designs.ColorCaptionButtons`).
+puts them back. The control outlives a change of the design, so it takes its look in `ApplyDesign` and not from XAML. The miniplayer
+has only a close button, see [Miniplayer](#miniplayer).
 
 Building blocks:
 
@@ -497,6 +508,8 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   - Shelves out of sight keep their width until the end (`ShelfView.Rests`), or a frame would take longer the more shelves there are.
   - `Controls/NavEntry` takes the symbol of an entry from its place in the strip to the one in the wide side bar, as the navigation
     rail of Material does.
+  - The player page beside the side bar gets narrower and wider, too. Everything there follows except for synced lyrics: to lay out all
+    lines takes several frames, so they do not get every width on the way (`LyricsView.BeginTurn`, see [Lyrics](#lyrics)).
 - **Rows of the queue** (`Helpers/RowMoves`): whatever changes the order, the rows start where they were and glide to their new place
   (`ListSync` changes the list, the movement comes afterwards). The one that was moved goes above the others on a fill of its own.
   When more than three pass others (shuffle), all fade in where they belong now. A row that leaves the visible part is gone at once,
@@ -505,8 +518,62 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
 - **Pages** fade in; `YtmPageShift` lets them come from the right when they lead on and from the left on the way back. The places
   of the side bar only fade, they stand beside each other. `Theme.xaml` takes the entrance movement of Windows away from lists: it
   would run for more than half a second on top of that.
-- **Player page**: `YtmPlayerPageRise` 0 slides it up over the full height. Where the colours of the window show through it
-  (Floating) the page below makes way first, and it only rises a little.
+- **Player page**: `YtmPlayerPageRise` 0 slides it up over the full height. In Islands a sheet with the corners of the page lies behind its
+  panes (`NowSheetStyle`). Where the colours of the window show through it (Floating) the page below makes way first, and it only rises a
+  little.
+
+## Accessibility
+
+**Screen readers.** A button that shows a state only by its colour or symbol is a `Controls/StateButton`: it says on or off, selected, or open or
+closed. The state comes from `h:Connected.IsSelected` or from a `ThumbIcon` inside. Rows are read with `ToString()` of their item, which also
+says that a song is playing. Pictures beside their title have `AccessibilityView="Raw"` (`Ui.Unread` in code). What changes away from the focus
+goes through `Helpers/Speech`; an `InfoBar` only speaks by itself when it opens. `AccessibilityTests` finds the usual omissions.
+
+**Keyboard.** `Helpers/PageFocus` takes the focus along to a new page and back to the entry it came from, but not after a click with the mouse.
+`ShellPage.CoverPage` takes away what lies below the player page. F6 goes through the areas (`NextArea`), notices first. Lists that can be sorted
+need `RowKeys.MoveOnArrows`: WinUI moves the row on Alt+Shift+arrow by itself, but tells nobody. An overlay that closes gives the focus back to
+the button it came from.
+
+**Contrast themes.** One solution for all designs. `Styles/Contrast` stands between the design and the shared styles: `Off.xaml` has the
+roles that a contrast theme has to change (edges around fills, see-through fills, shades on covers), `On.xaml` the same keys and the colours of the
+design with nothing but the colours of the system. So a style must not contain a colour; if it needs one, add a key to both files, or to the design
+files if the designs differ. The empty `HighContrast` dictionaries in `Theme.xaml` and the styles of the designs leave the controls of Windows with
+the colours it gives them; without them XAML would take `Default`. `HighContrastAdjustment` is `None`, or XAML would lay a box behind every
+text. In code ask `Contrast.IsOn` only where no key helps (picture of an artist, lyrics).
+
+**Text size.** XAML enlarges texts by itself, `Ui.TextScale` is for what has to make room: `ShellPage.FitText`, the side bar (`Designs.Load`), the
+queue, the tray menu, and the miniplayer, which grows as a whole. With another contrast theme or text size `MainWindow.FollowWindows` builds the page again, as
+after a change of the design, at the same place (`ShellPlace`).
+
+**Contrast of the designs.** Titles and the grey texts in second place have at least 4.5 : 1 (WCAG AA) on the fills of the designs and on every tone of a
+cover. `CoverTint.Readable` darkens tones of a cover
+until that is so, `CoverPaletteTests` and `CoverTintTests` go through all hues. `YtmTextTertiaryColor` and `YtmTextDisabledColor` are paler; do not use them
+for a text that says something.
+
+**The installer** is WPF: colours only as `DynamicResource`, so that `WindowLook` can replace them; it also enlarges the window, and `WindowLook.Say` reads
+out what has changed, as the live setting alone does nothing there.
+
+### UiCheck
+
+`tools/UiCheck` starts a copy in demo mode on a desktop of Windows that is not on the screen. It can have the focus there and take keys while somebody works on
+the computer, and the focus frame is in the pictures.
+
+```powershell
+python tools/Demo/make_demo.py artifacts/demo
+dotnet build YtmWindows.slnx
+dotnet run --project tools/UiCheck -- src/YtmWindows.App/bin/x64/Debug/net10.0-windows10.0.22621.0/win-x64/YtmWindows.exe artifacts/demo artifacts/check `
+  --design Islands --set YTM_DEMO_PAGE=album "until Play" "names" "walk" "marks" "shot page"
+```
+
+`names` finds controls without a proper name, `walk` goes all the way round with Tab and reports dead ends and a focus nobody can see, `marks` lists headings and
+landmarks, `listen` prints what the app says on its own. `Program.cs` has all steps. It returns 1 if there was a problem.
+
+`--contrast Aquatic` (or `Desert`, `Dusk`, `NightSky`) and `--text 200` let that one process believe in a contrast theme and larger text
+(`Pretend/StartupHook.cs`); the settings of the computer do not change. The step `contrast Desert` switches while the app runs. Together with
+`YTM_DEMO_STILL=1`, `YTM_DEMO_WINDOWS=10` and the step `size 960x600` that covers the settings a new page has to be looked at with.
+
+Now and then a copy ends during the start with an access violation in `CoreMessagingXP.dll`: 16 of 400 while eight run at once. That only happens on the
+other desktop; on the usual one none of 200 did, read out in the same way. Run it again.
 
 ## WinUI pitfalls
 
@@ -574,6 +641,9 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   place in song rows) set the gaps with margins instead.
 - **A member called `Content` in the code of a page** hides `Page.Content`, and the XAML compiler only says `WMC9999: XamlType cannot be
   cast to DirectUIXamlType`, without a file name.
+- **A `KeySpline` belongs to one key frame.** Setting the same one on another key frame throws `E_INVALIDARG`, and inside of a callback of
+  XAML that ends the app. So no `static` ones in a control: the shell is built again for another design or language.
+- **`GetAlphaMask` of a text** always shows the text as it is now. To keep a picture of how it was, lay out a second one.
 - **An element whose content is higher than its `Height`** is laid out as high as the content and then cut off, round corners
   included. Limit the content (`MaxHeight`) as well when a height is animated.
 

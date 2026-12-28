@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -51,6 +52,7 @@ public sealed partial class PlayerBar : UserControl
             Player.PropertyChanged += OnPlayerChanged;
             _likes.Changed += OnLikeChanged;
             UpdateRating();
+            UpdateNames();
         };
         Unloaded += (_, _) =>
         {
@@ -142,6 +144,7 @@ public sealed partial class PlayerBar : UserControl
         }
         Bindings.Update(); // follows the player again
         UpdateRating();
+        UpdateNames();
         OnPlayerChanged(this, new PropertyChangedEventArgs(nameof(PlaybackService.PositionSeconds)));
     }
 
@@ -153,11 +156,21 @@ public sealed partial class PlayerBar : UserControl
             UpdateRating();
             return;
         }
+        if (e.PropertyName is nameof(PlaybackService.IsPlaying) or nameof(PlaybackService.Repeat)) UpdateNames();
         if (e.PropertyName != nameof(PlaybackService.PositionSeconds) || _dragging) return;
         _updatingSlider = true;
         SeekSlider.Value = Player.PositionSeconds;
         _updatingSlider = false;
     }
+
+    /// <summary>For screen readers: what a click does or what is set, where only the symbol says it.</summary>
+    private void UpdateNames()
+    {
+        AutomationProperties.SetName(PlayButton, Loc.Get(Player.IsPlaying ? "Taskbar.Pause" : "Taskbar.Play"));
+        AutomationProperties.SetName(RepeatButton, Ui.RepeatName(Player.Repeat));
+    }
+
+    private void Seek_GotFocus(object sender, RoutedEventArgs e) => Ui.DescribeTime(SeekSlider);
 
     private void EndDrag()
     {
@@ -186,7 +199,17 @@ public sealed partial class PlayerBar : UserControl
     }
 
     /// <summary>The arrow on the right points down while the player page is open (click closes it).</summary>
-    public void ShowNowPlayingOpen(bool open) => ExpandIcon.Glyph = open ? "\uE70D" : "\uE70E";
+    public void ShowNowPlayingOpen(bool open)
+    {
+        ExpandIcon.Glyph = open ? "\uE70D" : "\uE70E";
+        ExpandButton.IsOn = open;
+    }
+
+    /// <summary>For news about the song (<see cref="Speech"/>).</summary>
+    public Control Voice => PlayButton;
+
+    /// <summary>What was opened from here has been closed with the keyboard: back to its button.</summary>
+    public void FocusButton(bool queue) => (queue ? QueueButton : ExpandButton).Focus(FocusState.Programmatic);
 
     // Time under the pointer above the progress line, as on the web
     private void Seek_PointerMoved(object sender, PointerRoutedEventArgs e)

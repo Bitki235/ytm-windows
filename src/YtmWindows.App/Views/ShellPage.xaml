@@ -34,9 +34,9 @@
                 <ColumnDefinition x:Name="CaptionColumn" Width="144" />
             </Grid.ColumnDefinitions>
             <StackPanel x:Name="BrandArea" Orientation="Horizontal" Spacing="12" Margin="16,0,0,0" VerticalAlignment="Center">
-                <Button x:Name="MenuButton" x:Uid="SideBarToggle" Style="{StaticResource IconButtonStyle}" Click="Menu_Click">
+                <c:StateButton x:Name="MenuButton" Kind="Expander" x:Uid="SideBarToggle" Style="{StaticResource IconButtonStyle}" Click="Menu_Click">
                     <FontIcon x:Name="MenuIcon" Glyph="&#xE700;" FontSize="18" />
-                </Button>
+                </c:StateButton>
                 <Border Style="{StaticResource AppMarkStyle}">
                     <FontIcon Glyph="&#xF5B0;" FontSize="10" Foreground="{StaticResource OnBrandBrush}" Margin="1,0,0,0" />
                 </Border>
@@ -54,7 +54,7 @@
                         Click="Back_Click">
                     <FontIcon Glyph="&#xE72B;" FontSize="14" />
                 </Button>
-                <Grid x:Name="SearchField" Grid.Column="1">
+                <Grid x:Name="SearchField" Grid.Column="1" AutomationProperties.LandmarkType="Search">
                     <!-- Suggestions while typing: texts (history first) and direct hits with cover; an empty box shows the history -->
                     <AutoSuggestBox x:Uid="Search" x:Name="SearchBox" Height="{StaticResource YtmFieldHeight}" CornerRadius="{StaticResource YtmFieldRadius}"
                                     TextBoxStyle="{StaticResource SearchTextBoxStyle}"
@@ -65,11 +65,11 @@
                             <StaticResource x:Key="TextControlBackground" ResourceKey="FieldBrush" />
                             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="FieldHoverBrush" />
                             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="YtmSurfaceBrush" />
-                            <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
-                            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
-                            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="YtmFill20Brush" />
-                            <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="Transparent" />
-                            <StaticResource x:Key="TextControlElevationBorderFocusedBrush" ResourceKey="YtmFill20Brush" />
+                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="YtmFieldFocusBrush" />
+                            <StaticResource x:Key="TextControlElevationBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+                            <StaticResource x:Key="TextControlElevationBorderFocusedBrush" ResourceKey="YtmFieldFocusBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="YtmTextSecondaryBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="YtmTextSecondaryBrush" />
                             <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="YtmTextSecondaryBrush" />
@@ -93,7 +93,7 @@
                                   Background="{StaticResource YtmFill10Brush}">
                                 <FontIcon h:Fade.Late="True" Glyph="{x:Bind PlaceholderGlyph}" FontSize="14"
                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                             </Grid>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
@@ -175,7 +175,7 @@
 
         <!-- With YtmTallSideBar the side bar starts at the top edge and takes in the account, see UseTallSideBar -->
         <!-- Side bar: Home, Explore, Library; line; "New playlist"; the playlists with their owner -->
-        <Grid x:Name="Sidebar" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" BorderBrush="{StaticResource YtmFill10Brush}"
+        <Grid x:Name="Sidebar" AutomationProperties.LandmarkType="Navigation" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" BorderBrush="{StaticResource YtmLineBrush}"
               BorderThickness="{StaticResource YtmSideBarBorder}" Margin="{StaticResource YtmSideBarMargin}"
               CornerRadius="{StaticResource YtmPaneRadius}" Background="{StaticResource YtmSideBarBrush}">
             <Grid.RenderTransform>
@@ -190,24 +190,24 @@
             <!-- Behind the playlists: a pane of their own in designs that split the side bar in two -->
             <Border x:Name="PlaylistPane" Grid.Row="1" Grid.RowSpan="2" Style="{StaticResource SidePlaylistsPaneStyle}" />
             <StackPanel x:Name="MainNav" Style="{StaticResource SideNavPaneStyle}" Padding="8" Spacing="4">
-                <Button x:Name="NavHome" Tag="home" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
+                <c:StateButton x:Name="NavHome" Kind="Choice" Tag="home" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
                     <c:NavEntry>
                         <FontIcon Glyph="&#xE80F;" FontSize="20" />
                         <TextBlock x:Uid="NavHome" />
                     </c:NavEntry>
-                </Button>
-                <Button x:Name="NavExplore" Tag="explore" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
+                </c:StateButton>
+                <c:StateButton x:Name="NavExplore" Kind="Choice" Tag="explore" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
                     <c:NavEntry>
                         <FontIcon Glyph="&#xE774;" FontSize="20" />
                         <TextBlock x:Uid="NavExplore" />
                     </c:NavEntry>
-                </Button>
-                <Button x:Name="NavLibrary" Tag="library" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
+                </c:StateButton>
+                <c:StateButton x:Name="NavLibrary" Kind="Choice" Tag="library" Style="{StaticResource SideNavButtonStyle}" Click="NavButton_Click">
                     <c:NavEntry>
                         <FontIcon Glyph="&#xE8F1;" FontSize="20" />
                         <TextBlock x:Uid="NavLibrary" />
                     </c:NavEntry>
-                </Button>
+                </c:StateButton>
             </StackPanel>
             <Grid x:Name="PlaylistHead" Grid.Row="1">
                 <Border VerticalAlignment="Top" Style="{StaticResource SideDividerStyle}" />
@@ -228,14 +228,15 @@
                     <StaticResource x:Key="ListViewItemCornerRadius" ResourceKey="YtmSideItemRadius" />
                     <!-- Only the lower corners are round here; for designs whose scroll bars keep out of the corners -->
                     <x:Double x:Key="ScrollBarTopGap">4</x:Double>
-                    <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="Transparent" />
+                    <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="SideMarkBrush" />
                 </ListView.Resources>
             </ListView>
         </Grid>
 
         <!-- The pane around the page: invisible in the YouTube design, a rounded surface in others -->
-        <Grid x:Name="PagePane" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" Grid.Column="1"
-              Margin="{StaticResource YtmPageMargin}" CornerRadius="{StaticResource YtmPageRadius}" Background="{StaticResource YtmPageBrush}">
+        <Grid x:Name="PagePane" AutomationProperties.LandmarkType="Main" Grid.Row="1" Grid.RowSpan="{StaticResource YtmContentRowSpan}" Grid.Column="1"
+              Margin="{StaticResource YtmPageMargin}" CornerRadius="{StaticResource YtmPageRadius}" Background="{StaticResource YtmPageBrush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
             <!-- Behind back button and search once a page that reaches up to the edge of the window has scrolled -->
             <Border x:Name="HeadShade" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False"
@@ -254,6 +255,7 @@
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="NowSlide" />
             </Grid.RenderTransform>
+            <Border Style="{StaticResource NowSheetStyle}" />
             <c:NowPlayingPanel>
                 <!-- Content is the playing song -->
                 <ContentPresenter x:Name="NowCoverView" ContentTemplate="{StaticResource NowCoverTemplate}" />
@@ -263,7 +265,7 @@
         </Grid>
 
         <!-- Dims the player page while the menu button shows the side bar over it; a click closes the side bar -->
-        <Border x:Name="DrawerShade" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="1" Background="#99000000"
+        <Border x:Name="DrawerShade" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="1" Background="{StaticResource YtmDrawerShadeBrush}"
                 Opacity="0" Visibility="Collapsed" PointerPressed="DrawerShade_PointerPressed" />
 
         <!-- Player bar at the bottom over the full width; hidden until something plays, as on the web -->
@@ -273,7 +275,7 @@
                      Visibility="{x:Bind h:Ui.Visible(Playback.HasTrack), Mode=OneWay}" />
 
         <!-- Messages above everything, also above "Now playing" -->
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="4" VerticalAlignment="Top" HorizontalAlignment="Center"
+        <StackPanel x:Name="Notices" Grid.Row="1" Grid.ColumnSpan="3" Canvas.ZIndex="4" VerticalAlignment="Top" HorizontalAlignment="Center"
                     MaxWidth="640" Margin="16" Spacing="8">
             <InfoBar x:Name="UpdateBar" Severity="Informational" IsClosable="True">
                 <InfoBar.ActionButton>

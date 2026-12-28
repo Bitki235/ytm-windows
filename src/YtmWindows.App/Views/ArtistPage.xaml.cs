@@ -60,20 +60,32 @@ public sealed partial class ArtistPage : Page, IReloads
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ArtistViewModel.BannerUrl)) return;
-        SetBanner(VM.BannerUrl);
-        SizeHead();
+        switch (e.PropertyName)
+        {
+            case nameof(ArtistViewModel.BannerUrl):
+                SetBanner(VM.BannerUrl);
+                SizeHead();
+                break;
+            case nameof(ArtistViewModel.IsLoading):
+                SizeHead();
+                Fade.To(BannerSpace, VM.IsLoading && !Contrast.IsOn ? 1 : 0, TimeSpan.FromMilliseconds(300));
+                break;
+        }
     }
 
     private void Page_SizeChanged(object sender, SizeChangedEventArgs e) => SizeHead();
 
-    /// <summary>With a picture the head takes about 45 % of the window height, at most 520 (6D.8).</summary>
+    /// <summary>
+    /// With a picture the head takes about 45 % of the window height, at most 520 (6D.8). Most artists have one, so it already has that
+    /// height while the page loads.
+    /// </summary>
     private void SizeHead() =>
-        Head.MinHeight = VM.BannerUrl is null ? 300 : Math.Clamp(ActualHeight * 0.45, 340, 520);
+        Head.MinHeight = VM.BannerUrl is null && !VM.IsLoading || Contrast.IsOn ? 300 : Math.Clamp(ActualHeight * 0.45, 340, 520);
 
     /// <summary>
     /// Header image through composition, because only that has an opacity mask: the image becomes transparent
-    /// towards the bottom and so fades into the Mica.
+    /// towards the bottom and so fades into the page, soon enough that name and description can be read on a light one. Not with a
+    /// contrast theme: the texts would stand on a picture.
     /// </summary>
     private void SetBanner(string? url)
     {
@@ -87,7 +99,7 @@ public sealed partial class ArtistPage : Page, IReloads
             ElementCompositionPreview.SetElementChildVisual(BannerHost, _banner);
         }
         _banner.Brush = null;
-        if (url is null || !Uri.TryCreate(url.StartsWith("//") ? "https:" + url : url, UriKind.Absolute, out var uri))
+        if (url is null || Contrast.IsOn || !Uri.TryCreate(url.StartsWith("//") ? "https:" + url : url, UriKind.Absolute, out var uri))
             return;
         var surface = LoadedImageSurface.StartLoadFromUri(uri);
         if (Motion.IsOn)
@@ -111,7 +123,7 @@ public sealed partial class ArtistPage : Page, IReloads
         mask.StartPoint = new Vector2(0, 0);
         mask.EndPoint = new Vector2(0, 1);
         mask.ColorStops.Add(compositor.CreateColorGradientStop(0f, ColorHelper.FromArgb(230, 255, 255, 255)));
-        mask.ColorStops.Add(compositor.CreateColorGradientStop(0.5f, ColorHelper.FromArgb(150, 255, 255, 255)));
+        mask.ColorStops.Add(compositor.CreateColorGradientStop(0.4f, ColorHelper.FromArgb(120, 255, 255, 255)));
         mask.ColorStops.Add(compositor.CreateColorGradientStop(1f, ColorHelper.FromArgb(0, 255, 255, 255)));
 
         var brush = compositor.CreateMaskBrush();

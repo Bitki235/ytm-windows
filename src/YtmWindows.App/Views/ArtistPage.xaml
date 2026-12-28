@@ -16,16 +16,26 @@
                 <!-- Head: wide picture fading into the black page, name, listeners, description and pills on top.
                      With a picture it takes about 45 % of the window height (at most 520), see Page_SizeChanged. -->
                 <Grid x:Name="Head" MinHeight="300">
+                    <!-- Where the picture will be, until it is known -->
+                    <Border x:Name="BannerSpace" IsHitTestVisible="False" Opacity="0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="{StaticResource YtmFill10Color}" Offset="0" />
+                                <GradientStop Color="Transparent" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
                     <Border x:Name="BannerHost" />
                     <StackPanel VerticalAlignment="Bottom" Spacing="8" Padding="0,48,0,20" h:PageLayout.Centered="True">
                         <Grid Width="160" Height="160" HorizontalAlignment="Left" CornerRadius="80" Margin="0,0,0,8"
                               Background="{StaticResource YtmFill10Brush}"
                               Visibility="{x:Bind h:Ui.Visible(VM.ShowAvatar), Mode=OneWay}">
                             <FontIcon h:Fade.Late="True" Glyph="&#xE77B;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                            <Image h:Fade.Image="True" Source="{x:Bind VM.Avatar, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind VM.Avatar, Mode=OneWay}" Stretch="UniformToFill" />
                         </Grid>
-                        <TextBlock Text="{x:Bind VM.Name, Mode=OneWay}" Style="{StaticResource DisplayTitleStyle}"
+                        <TextBlock Text="{x:Bind VM.Name, Mode=OneWay}" Style="{StaticResource DisplayTitleStyle}" AutomationProperties.HeadingLevel="Level1"
                                    TextWrapping="Wrap" MaxLines="2" />
+                        <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="ArtistHead" h:PageLayout.Centered="False" Padding="0" />
                         <TextBlock Text="{x:Bind VM.MonthlyListeners, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind h:Ui.Visible(VM.HasMonthlyListeners), Mode=OneWay}" />
                         <StackPanel MaxWidth="720" HorizontalAlignment="Left" Spacing="2"
@@ -66,9 +76,10 @@
 
                 <!-- Top songs: five rows, a click plays the song followed by its mix -->
                 <StackPanel h:PageLayout.Centered="True">
+                <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="ArtistShelves" h:PageLayout.Centered="False" Padding="0" />
                 <StackPanel Margin="0,8,0,30" Visibility="{x:Bind h:Ui.Visible(VM.HasTopSongs), Mode=OneWay}">
                     <Grid Margin="6,0,0,6">
-                        <TextBlock Text="{x:Bind VM.TopSongsTitle, Mode=OneWay}" Style="{StaticResource ShelfTitleStyle}" />
+                        <TextBlock Text="{x:Bind VM.TopSongsTitle, Mode=OneWay}" Style="{StaticResource ShelfTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                         <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource PillOutlineButtonStyle}" Click="AllSongs_Click"
                                 AutomationProperties.LabeledBy="{x:Bind AllSongsLabel}"
                                 Visibility="{x:Bind h:Ui.Visible(VM.HasMoreSongs), Mode=OneWay}">
@@ -97,7 +108,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid Width="48" Height="48" CornerRadius="{StaticResource YtmCoverSmallRadius}" VerticalAlignment="Center"
                                           Background="{StaticResource YtmFill10Brush}">
-                                        <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                                         <Border Style="{StaticResource CoverPlayingStyle}" h:Fade.Shown="{x:Bind ShowHoverPlay, Mode=OneWay}" Visibility="Collapsed">
                                             <FontIcon Glyph="&#xF5B0;" FontSize="16" Foreground="{StaticResource YtmTextBrush}" />
                                         </Border>
@@ -107,7 +118,7 @@
                                     </Grid>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                         <TextBlock Text="{x:Bind Title}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                                        <Border Background="{StaticResource YtmFill20Brush}" CornerRadius="{StaticResource YtmBadgeRadius}"
+                                        <Border Background="{StaticResource YtmBadgeBrush}" CornerRadius="{StaticResource YtmBadgeRadius}"
                                                 Padding="3,0" VerticalAlignment="Center" Visibility="{x:Bind h:Ui.Visible(IsExplicit)}">
                                             <TextBlock Text="E" FontSize="9" FontWeight="Bold" />
                                         </Border>
@@ -123,15 +134,15 @@
                                         <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
                                     </Button>
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
+                                        <c:StateButton x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Seen="{x:Bind ActionsVisible, Mode=OneWay}"
                                                 IsEnabled="{x:Bind Track.IsAvailable}" Click="Like_Click">
                                             <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
-                                        </Button>
-                                        <Button x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
+                                        </c:StateButton>
+                                        <c:StateButton x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed" Click="Dislike_Click">
                                             <c:ThumbIcon Down="True" IsOn="{x:Bind IsDisliked, Mode=OneWay}" />
-                                        </Button>
+                                        </c:StateButton>
                                         <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource RowIconButtonStyle}"
                                                 h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed" Click="More_Click">
                                             <FontIcon Glyph="&#xE712;" />
@@ -165,8 +176,6 @@
                 <c:PlayerSpace />
             </StackPanel>
         </ScrollViewer>
-
-        <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="Rows" />
 
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420"
                     Visibility="{x:Bind h:Ui.Visible(VM.HasFailed), Mode=OneWay}">

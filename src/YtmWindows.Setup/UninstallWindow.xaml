@@ -4,7 +4,7 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
   Width="520" Height="440" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-  Background="#030303" Foreground="White" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+  Background="{DynamicResource Ground}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
   UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" Icon="Assets/AppIcon.ico">
 
   <shell:WindowChrome.WindowChrome>
@@ -18,13 +18,13 @@
   <Grid>
     <StackPanel x:Name="Page" Margin="48,12,48,0" VerticalAlignment="Center">
       <ContentControl Template="{StaticResource Mark}" HorizontalAlignment="Left" Margin="0,0,0,20" Focusable="False" />
-      <TextBlock x:Name="TitleText" Style="{StaticResource Title}" FontSize="30" LineHeight="36" />
-      <TextBlock x:Name="IntroText" Margin="0,10,0,0" LineHeight="21" TextWrapping="Wrap" Foreground="{StaticResource Secondary}"
+      <TextBlock x:Name="TitleText" AutomationProperties.LiveSetting="Assertive" Style="{StaticResource Title}" FontSize="30" LineHeight="36" />
+      <TextBlock x:Name="IntroText" Margin="0,10,0,0" LineHeight="21" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"
                  AutomationProperties.LiveSetting="Polite" />
 
       <StackPanel x:Name="DataPanel" Margin="0,20,0,0">
         <CheckBox x:Name="DataBox" HorizontalAlignment="Left" />
-        <TextBlock x:Name="DataHint" Margin="30,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Tertiary}" />
+        <TextBlock x:Name="DataHint" Margin="30,4,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Tertiary}" />
       </StackPanel>
 
       <ProgressBar x:Name="Progress" Margin="0,28,0,12" />
@@ -35,7 +35,7 @@
       </StackPanel>
     </StackPanel>
 
-    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Tag="#E81123" HorizontalAlignment="Right" VerticalAlignment="Top"
+    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Tag="{DynamicResource CloseHover}" HorizontalAlignment="Right" VerticalAlignment="Top"
             IsCancel="True" Click="Close_Click" />
   </Grid>
 </Window>

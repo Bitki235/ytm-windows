@@ -14,7 +14,7 @@
             <Grid Width="200" Height="200" CornerRadius="{StaticResource YtmCoverRadius}" Background="{StaticResource YtmFill10Brush}"
                   PointerEntered="Hover_PointerEntered" PointerExited="Hover_PointerExited" PointerCanceled="Hover_PointerExited">
                 <FontIcon h:Fade.Late="True" Glyph="{x:Bind PlaceholderGlyph}" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                 <Grid Background="{StaticResource CoverShadeBrush}" h:Fade.Shown="{x:Bind IsHovered, Mode=OneWay}" Visibility="Collapsed">
                     <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource TileMoreButtonStyle}"
                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="More_Click">
@@ -38,7 +38,7 @@
             <Grid Width="184" Height="184" CornerRadius="92" HorizontalAlignment="Center" Background="{StaticResource YtmFill10Brush}"
                   PointerEntered="Hover_PointerEntered" PointerExited="Hover_PointerExited" PointerCanceled="Hover_PointerExited">
                 <FontIcon h:Fade.Late="True" Glyph="&#xE77B;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                 <Grid Background="{StaticResource CoverShadeBrush}" h:Fade.Shown="{x:Bind IsHovered, Mode=OneWay}" Visibility="Collapsed">
                     <Button x:Uid="PlayTile" Style="{StaticResource TilePlayButtonStyle}"
                             HorizontalAlignment="Center" VerticalAlignment="Center" Click="Play_Click"
@@ -60,8 +60,8 @@
               Background="{StaticResource YtmFill10Brush}"
               PointerEntered="Hover_PointerEntered" PointerExited="Hover_PointerExited" PointerCanceled="Hover_PointerExited">
             <FontIcon h:Fade.Late="True" Glyph="{x:Bind PlaceholderGlyph}" FontSize="34" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-            <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
-            <Border Height="72" VerticalAlignment="Bottom" Background="{StaticResource CoverCaptionBrush}" />
+            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+            <Border Height="{StaticResource CoverCaptionHeight}" VerticalAlignment="Bottom" Background="{StaticResource CoverCaptionBrush}" />
             <Grid Background="{StaticResource CoverShadeBrush}" h:Fade.Shown="{x:Bind IsHovered, Mode=OneWay}" Visibility="Collapsed">
                 <Button x:Uid="PlayTile" Style="{StaticResource TilePlayButtonStyle}"
                         HorizontalAlignment="Center" VerticalAlignment="Center" Click="Play_Click"
@@ -103,7 +103,7 @@
             <Grid Grid.Column="1" Width="48" Height="48" CornerRadius="{x:Bind h:Ui.CoverRadius(IsArtist, 48)}"
                   Background="{StaticResource YtmFill10Brush}">
                 <FontIcon h:Fade.Late="True" Glyph="{x:Bind PlaceholderGlyph}" FontSize="16" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                <Image h:Fade.Image="True" Source="{x:Bind SmallCover}" Stretch="UniformToFill" />
+                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind SmallCover}" Stretch="UniformToFill" />
                 <Border Style="{StaticResource CoverHoverStyle}" h:Fade.Shown="{x:Bind HoverPlayVisible, Mode=OneWay}" Visibility="Collapsed">
                     <FontIcon Glyph="&#xF5B0;" FontSize="18" Foreground="{StaticResource YtmTextBrush}" />
                 </Border>
@@ -119,14 +119,14 @@
                            h:Fade.Shown="{x:Bind h:Ui.Not(IsHovered), Mode=OneWay}" Visibility="Collapsed" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                             h:Fade.Shown="{x:Bind IsHovered, Mode=OneWay}" Visibility="Collapsed">
-                    <Button x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}" Click="Like_Click"
+                    <c:StateButton x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}" Click="Like_Click"
                             Visibility="{x:Bind h:Ui.Visible(IsSong)}">
                         <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
-                    </Button>
-                    <Button x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}" Click="Dislike_Click"
+                    </c:StateButton>
+                    <c:StateButton x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}" Click="Dislike_Click"
                             Visibility="{x:Bind h:Ui.Visible(IsSong)}">
                         <c:ThumbIcon Down="True" IsOn="{x:Bind IsDisliked, Mode=OneWay}" />
-                    </Button>
+                    </c:StateButton>
                     <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource RowIconButtonStyle}" Click="More_Click">
                         <FontIcon Glyph="&#xE712;" />
                     </Button>
@@ -137,7 +137,8 @@
 
     <!-- Moods, genres and the entries of Explore: button with a coloured stripe on the left -->
     <DataTemplate x:Key="GenreTemplate" x:DataType="vm:ShelfItemViewModel">
-        <Grid Width="210" Height="52" Margin="6" CornerRadius="{StaticResource YtmChipRadius}" Background="{StaticResource YtmFill10Brush}">
+        <Grid Width="210" Height="52" Margin="6" CornerRadius="{StaticResource YtmChipRadius}" Background="{StaticResource YtmFill10Brush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <Border Style="{StaticResource GenreStripeStyle}" Background="{x:Bind GenreBrush}" />
             <TextBlock Text="{x:Bind Title}" Margin="22,0,12,0" VerticalAlignment="Center" FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis" MaxLines="1" />
@@ -146,7 +147,8 @@
 
     <!-- Entries at the top of Explore (New releases, Charts, Moods & genres): large light tiles, symbol top left, text bottom left -->
     <DataTemplate x:Key="EntryTemplate" x:DataType="vm:ShelfItemViewModel">
-        <Grid Width="300" Height="104" Margin="6" Padding="18,16" CornerRadius="{StaticResource YtmCardRadius}" Background="{StaticResource YtmFill10Brush}">
+        <Grid Width="300" Height="104" Margin="6" Padding="18,16" CornerRadius="{StaticResource YtmCardRadius}" Background="{StaticResource YtmFill10Brush}"
+              BorderBrush="{StaticResource YtmPaneEdgeBrush}" BorderThickness="{StaticResource YtmPaneEdge}">
             <FontIcon Glyph="{x:Bind EntryGlyph}" FontSize="22" HorizontalAlignment="Left" VerticalAlignment="Top"
                       Foreground="{StaticResource YtmTextBrush}" />
             <TextBlock Text="{x:Bind Title}" FontSize="16" FontWeight="Medium" VerticalAlignment="Bottom"
@@ -162,8 +164,8 @@
                         Background="{StaticResource YtmFill10Brush}">
                     <Grid>
                         <FontIcon h:Fade.Late="True" Glyph="&#xEC4F;" FontSize="64" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                        <Image Source="{x:Bind h:Ui.SongCover(Thumbnails)}" Stretch="UniformToFill" />
-                        <Image h:Fade.Image="True" h:Fade.KeepLast="True" Source="{x:Bind h:Ui.LargeCover(Thumbnails, 544)}" Stretch="UniformToFill" />
+                        <Image AutomationProperties.AccessibilityView="Raw" Source="{x:Bind h:Ui.SongCover(Thumbnails)}" Stretch="UniformToFill" />
+                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" h:Fade.KeepLast="True" Source="{x:Bind h:Ui.LargeCover(Thumbnails, 544)}" Stretch="UniformToFill" />
                     </Grid>
                 </Border>
                 <TextBlock Text="{x:Bind Title}" Style="{StaticResource NowTitleStyle}" />

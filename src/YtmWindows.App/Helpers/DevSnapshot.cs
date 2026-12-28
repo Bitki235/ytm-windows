@@ -31,7 +31,7 @@ public static class DevSnapshot
     /// <summary>Shows and activates a window; for pictures it stays out of sight.</summary>
     public static void Show(Window window)
     {
-        if (FilePath is null)
+        if (FilePath is null || IsOnOwnDesktop)
         {
             window.Activate();
             return;
@@ -51,17 +51,34 @@ public static class DevSnapshot
         window.AppWindow.MoveInZOrderAtBottom();
     }
 
+    /// <summary>
+    /// <c>tools/UiCheck</c> runs the app on a desktop that is not on the screen. Nobody is disturbed there, so the window may have the
+    /// focus, which the keyboard needs.
+    /// </summary>
+    private static bool IsOnOwnDesktop
+    {
+        get
+        {
+            var name = new char[64];
+            return GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, name, name.Length * sizeof(char), out var size)
+                && new string(name, 0, Math.Max(0, size / sizeof(char) - 1)) != "Default";
+        }
+    }
+
     private static nint _hook;
     private static readonly HookProc RefuseFocus = (code, wParam, lParam) =>
         code is HCBT_ACTIVATE or HCBT_SETFOCUS ? 1 : CallNextHookEx(0, code, wParam, lParam);
 
     private delegate nint HookProc(int code, nint wParam, nint lParam);
 
-    private const int DWMWA_CLOAK = 13, WH_CBT = 5, HCBT_ACTIVATE = 5, HCBT_SETFOCUS = 9;
+    private const int DWMWA_CLOAK = 13, WH_CBT = 5, HCBT_ACTIVATE = 5, HCBT_SETFOCUS = 9, UOI_NAME = 2;
 
     [DllImport("user32.dll")] private static extern nint SetWindowsHookEx(int kind, HookProc proc, nint module, uint thread);
     [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hook, int code, nint wParam, nint lParam);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern nint GetThreadDesktop(uint thread);
+    [DllImport("user32.dll", EntryPoint = "GetUserObjectInformationW", CharSet = CharSet.Unicode)]
+    private static extern bool GetUserObjectInformation(nint handle, int what, [Out] char[] value, int size, out int needed);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
@@ -71,7 +88,7 @@ public static class DevSnapshot
         if (FilePath is not { } path || path == "-") return;
 
         var timer = _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(2);
+        timer.Interval = TimeSpan.FromSeconds(IsOnOwnDesktop ? 0.3 : 2);
         var busy = false;
         timer.Tick += async (_, _) =>
         {
@@ -80,7 +97,8 @@ public static class DevSnapshot
             try
             {
                 if (window.AppWindow.IsVisible) await SaveAsync(root, path);
-                await SaveTrayAsync(path);
+                await SaveOtherAsync(Tray?.Invoke(), path, "tray");
+                await SaveOtherAsync(Mini?.Invoke(), path, "mini");
             }
             catch (Exception e) { Core.Log.Error("Snapshot failed", e); }
             finally { busy = false; }
@@ -92,12 +110,14 @@ public static class DevSnapshot
 
     /// <summary>What <see cref="TrayWindow"/> shows, as a file of its own beside the picture of the window (<c>…-tray.png</c>).</summary>
     public static Func<FrameworkElement?>? Tray { get; set; }
+    /// <summary>The same for the miniplayer (<c>…-mini.png</c>).</summary>
+    public static Func<FrameworkElement?>? Mini { get; set; }
 
-    private static async Task SaveTrayAsync(string path)
+    private static async Task SaveOtherAsync(FrameworkElement? shown, string path, string name)
     {
-        if (Tray?.Invoke() is not { ActualWidth: > 0, Opacity: 1 } content) return;
+        if (shown is not { ActualWidth: > 0, Opacity: 1 } content) return;
         var (pixels, width, height) = await RenderAsync(content);
-        await WriteAsync(pixels, width, height, content.XamlRoot.RasterizationScale, Path.ChangeExtension(path, null) + "-tray.png");
+        await WriteAsync(pixels, width, height, content.XamlRoot.RasterizationScale, $"{Path.ChangeExtension(path, null)}-{name}.png");
     }
 
     private static async Task<(byte[] Pixels, int Width, int Height)> RenderAsync(UIElement element)
@@ -133,7 +153,19 @@ public static class DevSnapshot
             var (top, topWidth, topHeight) = await RenderAsync(child);
             Blend(pixels, width, height, top, topWidth, topHeight, (int)Math.Round(place.X * scale), (int)Math.Round(place.Y * scale));
         }
+        // What waits beyond the edge of the window is in the picture of the root as well
+        var size = root.XamlRoot.Size;
+        (pixels, width, height) = Crop(pixels, width, height, (int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale));
         await WriteAsync(pixels, width, height, scale, path);
+    }
+
+    private static (byte[] Pixels, int Width, int Height) Crop(byte[] pixels, int width, int height, int maxWidth, int maxHeight)
+    {
+        if (width <= maxWidth && height <= maxHeight) return (pixels, width, height);
+        var (newWidth, newHeight) = (Math.Min(width, maxWidth), Math.Min(height, maxHeight));
+        var cropped = new byte[newWidth * newHeight * 4];
+        for (var y = 0; y < newHeight; y++) System.Buffer.BlockCopy(pixels, y * width * 4, cropped, y * newWidth * 4, newWidth * 4);
+        return (cropped, newWidth, newHeight);
     }
 
     private static async Task WriteAsync(byte[] pixels, int width, int height, double scale, string path)

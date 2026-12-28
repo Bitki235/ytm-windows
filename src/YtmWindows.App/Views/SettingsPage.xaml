@@ -16,7 +16,8 @@
         </Style>
         <Style x:Key="CardStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="{StaticResource YtmPaneEdgeBrush}" />
+            <Setter Property="BorderThickness" Value="{StaticResource YtmPaneEdge}" />
             <Setter Property="CornerRadius" Value="{StaticResource YtmCardRadius}" />
             <Setter Property="Padding" Value="16,12" />
             <Setter Property="Margin" Value="{StaticResource YtmCardMargin}" />
@@ -24,10 +25,10 @@
         <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}" />
         <StaticResource x:Key="ComboBoxBackground" ResourceKey="YtmFill10Brush" />
         <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="YtmFill15Brush" />
-        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="YtmFill20Brush" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="Transparent" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
+        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="FieldPressedBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="YtmFieldEdgeBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="YtmFieldEdgeBrush" />
     </Page.Resources>
 
     <ScrollViewer>
@@ -45,7 +46,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="AudioQuality" />
                         <TextBlock x:Name="QualityHint" FontSize="12" TextWrapping="Wrap"
-                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="AudioQualityComboBox" x:Name="QualityBox" Grid.Column="1" Width="200" SelectionChanged="Quality_Changed"
                               />
@@ -64,7 +65,7 @@
                     <ToggleSwitch x:Uid="QueueBeforeListSetting" x:Name="QueueBeforeListSwitch"
                                   Toggled="QueueBeforeList_Toggled" />
                     <TextBlock x:Uid="QueueBeforeListHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource CardStyle}">
@@ -76,7 +77,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="PreloadSetting" />
                         <TextBlock x:Name="PreloadHint" FontSize="12" TextWrapping="Wrap"
-                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="4" />
+                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="PreloadComboBox" x:Name="PreloadBox" Grid.Column="1" Width="200" SelectionChanged="Preload_Changed" />
                 </Grid>
@@ -90,7 +91,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="SongCacheSetting" />
                         <TextBlock x:Name="SongCacheHint" FontSize="12" TextWrapping="Wrap"
-                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="4" />
+                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="SongCacheComboBox" x:Name="SongCacheBox" Grid.Column="1" Width="200" SelectionChanged="SongCache_Changed" />
                 </Grid>
@@ -100,7 +101,7 @@
                     <ToggleSwitch x:Uid="SyncedLyricsSetting" x:Name="SyncedLyricsSwitch"
                                   Toggled="SyncedLyrics_Toggled" />
                     <TextBlock x:Uid="SyncedLyricsHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource CardStyle}">
@@ -108,7 +109,7 @@
                     <ToggleSwitch x:Uid="ReportSetting" x:Name="ReportSwitch"
                                   Toggled="Report_Toggled" />
                     <TextBlock x:Uid="ReportHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource CardStyle}">
@@ -116,7 +117,7 @@
                     <ToggleSwitch x:Uid="DiscordSetting" x:Name="DiscordSwitch"
                                   Toggled="Discord_Toggled" />
                     <TextBlock x:Uid="DiscordHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     <TextBlock x:Name="DiscordState" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
@@ -126,7 +127,7 @@
                     <ToggleSwitch x:Uid="PhoneSetting" x:Name="PhoneSwitch"
                                   Toggled="Phone_Toggled" />
                     <TextBlock x:Uid="PhoneHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="4" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     <TextBox x:Uid="PhoneNameBox" x:Name="PhoneNameBox" Margin="0,12,0,0" Width="320" HorizontalAlignment="Left"
                              IsSpellCheckEnabled="False" LostFocus="PhoneName_LostFocus" KeyDown="PhoneName_KeyDown" />
                     <TextBlock x:Name="PhoneState" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
@@ -144,7 +145,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="Design" />
                         <TextBlock x:Name="DesignHint" FontSize="12" TextWrapping="Wrap"
-                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="DesignComboBox" x:Name="DesignBox" Grid.Column="1" Width="200" SelectionChanged="Design_Changed" />
                 </Grid>
@@ -160,7 +161,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="UiLanguage" />
                         <TextBlock x:Uid="UiLanguageHint"
-                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="2" />
+                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="UiLanguageComboBox" x:Name="UiLanguageBox" Grid.Column="1" Width="200" SelectionChanged="UiLanguage_Changed" />
                 </Grid>
@@ -174,7 +175,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="Language" />
                         <TextBlock x:Uid="LanguageHint"
-                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="2" />
+                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="LanguageComboBox" x:Name="LanguageBox" Grid.Column="1" Width="200" SelectionChanged="Language_Changed"
                               />
@@ -189,7 +190,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="Region" />
                         <TextBlock x:Uid="RegionHint"
-                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="2" />
+                                   FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <ComboBox x:Uid="RegionComboBox" x:Name="RegionBox" Grid.Column="1" Width="200" SelectionChanged="Region_Changed"
                               />
@@ -212,7 +213,7 @@
                 <StackPanel>
                     <ToggleSwitch x:Uid="TraySetting" x:Name="TraySwitch" Toggled="Tray_Toggled" />
                     <TextBlock x:Uid="TraySettingHint"
-                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="3" />
+                               FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource CardStyle}">
@@ -261,7 +262,7 @@
                     <StackPanel>
                         <TextBlock x:Uid="DataFolder" />
                         <TextBlock x:Name="DataPath" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True"
-                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="2" />
+                                   Style="{StaticResource SecondaryTextStyle}" MaxLines="0" />
                     </StackPanel>
                     <Button x:Uid="Open" Grid.Column="1" Click="OpenData_Click" />
                 </Grid>

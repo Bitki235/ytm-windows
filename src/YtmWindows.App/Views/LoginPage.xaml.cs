@@ -23,6 +23,9 @@ public sealed partial class LoginPage : Page
     private bool _webReady;
     private bool _completing;
 
+    /// <summary>Nothing would be lost: neither a sign-in in the browser nor cookies that were pasted.</summary>
+    public bool CanReload => Welcome.Visibility == Visibility.Visible && !_completing;
+
     public LoginPage()
     {
         InitializeComponent();

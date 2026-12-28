@@ -15,6 +15,7 @@
         <!-- The list spans the page so its scroll bar sits at the window edge; padding keeps it in the right column -->
         <ListView
             x:Name="List"
+            TabIndex="1"
             h:Fade.Loading="{x:Bind VM.IsLoading, Mode=OneWay}"
             ItemsSource="{x:Bind VM.Tracks}"
             AutomationProperties.Name="{x:Bind VM.Title, Mode=OneWay}"
@@ -79,7 +80,7 @@
                         <Grid Width="48" Height="48" CornerRadius="{StaticResource YtmCoverSmallRadius}" Background="Transparent"
                               Tapped="Cover_Tapped" DoubleTapped="Like_DoubleTapped">
                             <Grid Background="{StaticResource YtmFill10Brush}" Visibility="{x:Bind h:Ui.Visible(ShowCover)}">
-                                <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                                <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                                 <Border Style="{StaticResource CoverPlayingStyle}" Visibility="{x:Bind h:Ui.Visible(IsPlaying), Mode=OneWay}" />
                                 <Border Style="{StaticResource CoverHoverStyle}" h:Fade.Shown="{x:Bind ShowHoverPlay, Mode=OneWay}" Visibility="Collapsed" />
                             </Grid>
@@ -93,7 +94,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock Text="{x:Bind Title}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                                <Border Background="{StaticResource YtmFill20Brush}" CornerRadius="{StaticResource YtmBadgeRadius}" Padding="3,0"
+                                <Border Background="{StaticResource YtmBadgeBrush}" CornerRadius="{StaticResource YtmBadgeRadius}" Padding="3,0"
                                         VerticalAlignment="Center" Visibility="{x:Bind h:Ui.Visible(IsExplicit)}">
                                     <TextBlock Text="E" FontSize="9" FontWeight="Bold" />
                                 </Border>
@@ -110,16 +111,16 @@
                             <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
                         </Button>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
+                            <c:StateButton x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
                                     h:Fade.Seen="{x:Bind ActionsVisible, Mode=OneWay}" IsEnabled="{x:Bind Track.IsAvailable}"
                                     Click="Like_Click" DoubleTapped="Like_DoubleTapped">
                                 <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
-                            </Button>
-                            <Button x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
+                            </c:StateButton>
+                            <c:StateButton x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
                                     h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed"
                                     Click="Dislike_Click" DoubleTapped="Like_DoubleTapped">
                                 <c:ThumbIcon Down="True" IsOn="{x:Bind IsDisliked, Mode=OneWay}" />
-                            </Button>
+                            </c:StateButton>
                             <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource RowIconButtonStyle}"
                                     h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed"
                                     Click="More_Click" DoubleTapped="Like_DoubleTapped">
@@ -134,7 +135,7 @@
         </ListView>
 
         <!-- Wide window: the head stands still on the left while the list scrolls (6D.3) -->
-        <ScrollViewer x:Name="SideHost" HorizontalAlignment="Left" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed">
+        <ScrollViewer x:Name="SideHost" TabIndex="0" HorizontalAlignment="Left" VerticalScrollBarVisibility="Hidden" Visibility="Collapsed">
             <StackPanel>
             <Border x:Name="SideHeadHost">
             <Grid x:Name="HeadPanel" Style="{StaticResource HeadPanelStyle}">
@@ -148,15 +149,15 @@
                 </Grid.ColumnDefinitions>
                 <Grid x:Name="CoverBox" Style="{StaticResource HeadCoverStyle}">
                     <FontIcon h:Fade.Late="True" Glyph="&#xE8D6;" FontSize="56" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                    <Image h:Fade.Image="True" Source="{x:Bind VM.Cover, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind VM.Cover, Mode=OneWay}" Stretch="UniformToFill" />
                 </Grid>
                 <StackPanel x:Name="HeadText" Style="{StaticResource HeadTextPanelStyle}">
-                    <TextBlock x:Name="HeadTitle" Text="{x:Bind VM.Title, Mode=OneWay}" Style="{StaticResource HeadTitleStyle}" />
+                    <TextBlock x:Name="HeadTitle" Text="{x:Bind VM.Title, Mode=OneWay}" Style="{StaticResource HeadTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                     <!-- Artist or owner with a small round picture, as a link -->
                     <StackPanel Style="{StaticResource HeadAuthorStyle}" Visibility="{x:Bind h:Ui.VisibleIf(VM.Author), Mode=OneWay}">
                         <Border Width="24" Height="24" CornerRadius="12" Background="{StaticResource YtmFill10Brush}"
                                 Visibility="{x:Bind h:Ui.VisibleIfSet(VM.AuthorCover), Mode=OneWay}">
-                            <Image h:Fade.Image="True" Source="{x:Bind VM.AuthorCover, Mode=OneWay}" Stretch="UniformToFill" />
+                            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind VM.AuthorCover, Mode=OneWay}" Stretch="UniformToFill" />
                         </Border>
                         <TextBlock h:NameLinks.Artists="{x:Bind VM.AuthorArtists, Mode=OneWay}" FontSize="14" FontWeight="Medium"
                                    VerticalAlignment="Center" Foreground="{StaticResource YtmTextBrush}" TextTrimming="CharacterEllipsis" />

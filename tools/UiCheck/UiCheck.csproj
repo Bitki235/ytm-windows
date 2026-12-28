@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- For System.Windows.Automation, there is no window in here -->
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- Runs inside the app, see StartupHook -->
+    <ProjectReference Include="Pretend\Pretend.csproj" ReferenceOutputAssembly="false" OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest" Link="Pretend.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- For what the classes above do not know: headings, and messages for screen readers -->
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

@@ -32,7 +32,7 @@
                 <Grid Width="48" Height="48" CornerRadius="{StaticResource YtmCoverSmallRadius}" Background="Transparent"
                       Tapped="Cover_Tapped" DoubleTapped="Like_DoubleTapped">
                     <Grid Background="{StaticResource YtmFill10Brush}" Visibility="{x:Bind h:Ui.Visible(ShowCover)}">
-                        <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                        <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                         <Border Style="{StaticResource CoverPlayingStyle}" Visibility="{x:Bind h:Ui.Visible(IsPlaying), Mode=OneWay}" />
                         <Border Style="{StaticResource CoverHoverStyle}" h:Fade.Shown="{x:Bind ShowHoverPlay, Mode=OneWay}" Visibility="Collapsed" />
                     </Grid>
@@ -46,7 +46,7 @@
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{x:Bind Title}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxLines="1" />
-                        <Border Background="{StaticResource YtmFill20Brush}" CornerRadius="{StaticResource YtmBadgeRadius}" Padding="3,0"
+                        <Border Background="{StaticResource YtmBadgeBrush}" CornerRadius="{StaticResource YtmBadgeRadius}" Padding="3,0"
                                 VerticalAlignment="Center" Visibility="{x:Bind h:Ui.Visible(IsExplicit)}">
                             <TextBlock Text="E" FontSize="9" FontWeight="Bold" />
                         </Border>
@@ -63,16 +63,16 @@
                     <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
                 </Button>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
+                    <c:StateButton x:Uid="LikeButton" Style="{StaticResource RowIconButtonStyle}"
                             h:Fade.Seen="{x:Bind ActionsVisible, Mode=OneWay}" IsEnabled="{x:Bind Track.IsAvailable}"
                             Click="Like_Click" DoubleTapped="Like_DoubleTapped">
                         <c:ThumbIcon IsOn="{x:Bind IsLiked, Mode=OneWay}" />
-                    </Button>
-                    <Button x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
+                    </c:StateButton>
+                    <c:StateButton x:Uid="Dislike" Style="{StaticResource RowIconButtonStyle}"
                             h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed"
                             Click="Dislike_Click" DoubleTapped="Like_DoubleTapped">
                         <c:ThumbIcon Down="True" IsOn="{x:Bind IsDisliked, Mode=OneWay}" />
-                    </Button>
+                    </c:StateButton>
                     <Button x:Uid="MoreActions" h:MenuButton.IsOpen="{x:Bind IsMenuOpen, Mode=OneWay}" Style="{StaticResource RowIconButtonStyle}"
                             h:Fade.Shown="{x:Bind ActionsVisible, Mode=OneWay}" Visibility="Collapsed"
                             Click="More_Click" DoubleTapped="Like_DoubleTapped">
@@ -96,7 +96,7 @@
                   AutomationProperties.LabeledBy="{x:Bind PageTitle}">
             <ListView.Header>
                 <Grid Margin="6,28,6,6">
-                    <TextBlock x:Name="PageTitle" x:Uid="History" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock x:Name="PageTitle" x:Uid="History" Style="{StaticResource PageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                     <Button x:Uid="Play" HorizontalAlignment="Right" VerticalAlignment="Center"
                             Style="{StaticResource PillPrimaryButtonStyle}" Click="Play_Click"
                             IsEnabled="{x:Bind VM.HasContent, Mode=OneWay}" >

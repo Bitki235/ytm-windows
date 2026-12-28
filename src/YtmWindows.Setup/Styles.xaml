@@ -3,18 +3,31 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
 
-  <!-- Colours of the default design (Styles/Designs/YouTube.xaml) -->
+  <!-- Colours of the default design (Styles/Designs/YouTube.xaml). Only as DynamicResource: with a contrast theme of Windows,
+       WindowLook puts the colours of the system in their place -->
+  <SolidColorBrush x:Key="Ground" Color="#030303" />
+  <SolidColorBrush x:Key="Text" Color="White" />
   <SolidColorBrush x:Key="Secondary" Color="#B3FFFFFF" />
   <SolidColorBrush x:Key="Tertiary" Color="#FFA0A0A0" />
+  <SolidColorBrush x:Key="Error" Color="#FFFF8A80" />
   <SolidColorBrush x:Key="Fill" Color="#1AFFFFFF" />
+  <SolidColorBrush x:Key="FillEdge" Color="Transparent" />
+  <Thickness x:Key="FillEdgeSize">0</Thickness>
   <SolidColorBrush x:Key="Primary" Color="#F1F1F1" />
+  <SolidColorBrush x:Key="OnPrimary" Color="#030303" />
   <SolidColorBrush x:Key="Brand" Color="#FF0033" />
+  <SolidColorBrush x:Key="OnBrand" Color="White" />
+  <SolidColorBrush x:Key="BoxEdge" Color="#8CFFFFFF" />
+  <SolidColorBrush x:Key="Track" Color="#33FFFFFF" />
+  <SolidColorBrush x:Key="PictureEdge" Color="#1FFFFFFF" />
+  <SolidColorBrush x:Key="CaptionHover" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="CloseHover" Color="#E81123" />
 
   <Style x:Key="FocusRing">
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border Margin="-4" CornerRadius="26" BorderBrush="White" BorderThickness="2" />
+          <Border Margin="-4" CornerRadius="26" BorderBrush="{DynamicResource Text}" BorderThickness="2" />
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -23,7 +36,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border Margin="-4,-3" CornerRadius="6" BorderBrush="White" BorderThickness="2" />
+          <Border Margin="-4,-3" CornerRadius="6" BorderBrush="{DynamicResource Text}" BorderThickness="2" />
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -33,15 +46,15 @@
   <Style x:Key="Pill" TargetType="Button">
     <Setter Property="Height" Value="44" />
     <Setter Property="Padding" Value="26,0" />
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="Background" Value="{StaticResource Fill}" />
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    <Setter Property="Background" Value="{DynamicResource Fill}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Grid>
-            <Border Background="{TemplateBinding Background}" CornerRadius="22" />
+            <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource FillEdge}" BorderThickness="{DynamicResource FillEdgeSize}" CornerRadius="22" />
             <Border x:Name="Overlay" Background="{TemplateBinding Foreground}" CornerRadius="22" Opacity="0" />
             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Grid>
@@ -58,13 +71,13 @@
     </Setter>
   </Style>
   <Style x:Key="PrimaryPill" TargetType="Button" BasedOn="{StaticResource Pill}">
-    <Setter Property="Background" Value="{StaticResource Primary}" />
-    <Setter Property="Foreground" Value="#030303" />
+    <Setter Property="Background" Value="{DynamicResource Primary}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimary}" />
   </Style>
   <Style x:Key="CaptionButton" TargetType="Button">
     <Setter Property="Width" Value="46" />
     <Setter Property="Height" Value="40" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
     <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
@@ -88,24 +101,24 @@
     </Setter>
   </Style>
   <Style TargetType="CheckBox">
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource PlainFocusRing}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Border x:Name="Box" Width="20" Height="20" CornerRadius="4" BorderThickness="1" BorderBrush="#8CFFFFFF" Background="Transparent">
-              <Path x:Name="Tick" Data="M 4.5,9.5 L 8,13 L 14,6" Stroke="#030303" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            <Border x:Name="Box" Width="20" Height="20" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource BoxEdge}" Background="Transparent">
+              <Path x:Name="Tick" Data="M 4.5,9.5 L 8,13 L 14,6" Stroke="{DynamicResource OnPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                     StrokeLineJoin="Round" Visibility="Collapsed" />
             </Border>
             <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Box" Property="BorderBrush" Value="White" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Text}" />
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Box" Property="Background" Value="{StaticResource Primary}" />
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource Primary}" />
               <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
             </Trigger>
           </ControlTemplate.Triggers>
@@ -123,20 +136,20 @@
   </Style>
   <ControlTemplate x:Key="Mark" TargetType="ContentControl">
     <Grid Width="56" Height="56">
-      <Ellipse Fill="{StaticResource Brand}" />
-      <Path Data="M 22,17 L 40,28 L 22,39 Z" Fill="White" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round" />
+      <Ellipse Fill="{DynamicResource Brand}" />
+      <Path Data="M 22,17 L 40,28 L 22,39 Z" Fill="{DynamicResource OnBrand}" Stroke="{DynamicResource OnBrand}" StrokeThickness="2" StrokeLineJoin="Round" />
     </Grid>
   </ControlTemplate>
 
   <!-- Without a known end, a piece runs along the line -->
   <Style TargetType="ProgressBar">
     <Setter Property="Height" Value="4" />
-    <Setter Property="Foreground" Value="{StaticResource Brand}" />
+    <Setter Property="Foreground" Value="{DynamicResource Brand}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ProgressBar">
           <Grid ClipToBounds="True">
-            <Border x:Name="PART_Track" Background="#33FFFFFF" CornerRadius="2" />
+            <Border x:Name="PART_Track" Background="{DynamicResource Track}" CornerRadius="2" />
             <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left" />
             <Border x:Name="Runner" Width="120" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left" Visibility="Collapsed">
               <Border.RenderTransform>

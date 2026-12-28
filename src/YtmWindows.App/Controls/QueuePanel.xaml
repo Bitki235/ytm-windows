@@ -15,7 +15,7 @@
         <!-- Set apart as on the web: what is below was added by autoplay -->
         <DataTemplate x:Key="AutoplayTemplate" x:DataType="vm:AutoplayHeaderViewModel">
             <Grid ColumnSpacing="10" Padding="0,14,0,8" Background="{StaticResource QueueHeadingBrush}"
-                  BorderThickness="0,1,0,0" BorderBrush="{StaticResource YtmFill10Brush}">
+                  BorderThickness="0,1,0,0" BorderBrush="{StaticResource YtmLineBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -32,16 +32,13 @@
     </UserControl.Resources>
 
     <!-- Black with a thin line on the left (6D.7); the same control serves the player page tab -->
-    <Grid x:Name="Root" BackgroundSizing="OuterBorderEdge" BorderThickness="{StaticResource YtmQueueBorder}" BorderBrush="{StaticResource YtmFill10Brush}"
+    <Grid x:Name="Root" BackgroundSizing="OuterBorderEdge" BorderThickness="{StaticResource YtmQueueBorder}" BorderBrush="{StaticResource YtmLineBrush}"
           CornerRadius="{StaticResource YtmPaneRadius}" Background="{StaticResource YtmPaneBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-
-        <!-- Lyrics of the current song -->
-        <c:LyricsView x:Name="Lyrics" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" />
 
         <!-- Tabs as on the web player page: upper case, white line under the selected one, thin line under all -->
         <Grid Margin="{StaticResource YtmTabsMargin}">
@@ -59,6 +56,9 @@
                              Style="{StaticResource TabRadioButtonStyle}" Checked="Tab_Checked" />
             </Grid>
         </Grid>
+
+        <!-- Lyrics of the current song. After the tabs for the Tab key, but drawn below them -->
+        <c:LyricsView x:Name="Lyrics" Grid.Row="1" Grid.RowSpan="2" Canvas.ZIndex="-1" Visibility="Collapsed" />
 
         <StackPanel x:Name="QueueHead" Grid.Row="1">
         <!-- "Playing from …" and a white "Save" pill, as on the web player page (6D.6) -->
@@ -94,7 +94,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="m:QueueChip">
-                        <Button Style="{StaticResource ChipButtonStyle}" Content="{x:Bind Title}" Click="Chip_Click" h:Connected.IsSelected="{x:Bind IsSelected}"
+                        <c:StateButton Kind="Choice" Style="{StaticResource ChipButtonStyle}" Content="{x:Bind Title}" Click="Chip_Click" h:Connected.IsSelected="{x:Bind IsSelected}"
                                 Background="{x:Bind h:Ui.ChipBackground(IsSelected)}"
                                 Foreground="{x:Bind h:Ui.ChipForeground(IsSelected)}" />
                     </DataTemplate>
@@ -140,7 +140,7 @@
                         <Border Grid.ColumnSpan="3" Margin="-8,0" CornerRadius="{StaticResource YtmRowRadius}" Background="{StaticResource QueueCurrentRowBrush}"
                                 h:Fade.Seen="{x:Bind IsCurrent, Mode=OneWay}" />
                         <Grid Width="40" Height="40" CornerRadius="{StaticResource YtmTinyRadius}" VerticalAlignment="Center" Background="{StaticResource YtmFill10Brush}">
-                            <Image h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
+                            <Image AutomationProperties.AccessibilityView="Raw" h:Fade.Image="True" Source="{x:Bind Cover}" Stretch="UniformToFill" />
                             <Border Style="{StaticResource CoverPlayingStyle}" Visibility="{x:Bind h:Ui.Visible(IsCurrent), Mode=OneWay}">
                                 <c:PlayingBars IsActive="{x:Bind IsCurrent, Mode=OneWay}" />
                             </Border>

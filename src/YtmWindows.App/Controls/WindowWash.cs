@@ -105,7 +105,7 @@ public sealed partial class WindowWash : Grid
             using (var target = bitmap.PixelBuffer.AsStream()) target.Write(soft);
             // The new one fades in over the last one
             while (_cover.Children.Count > 1) _cover.Children.RemoveAt(0);
-            var image = new Image { Source = bitmap, Stretch = Stretch.Fill, Opacity = 0 };
+            var image = Ui.Unread(new Image { Source = bitmap, Stretch = Stretch.Fill, Opacity = 0 });
             _cover.Children.Add(image);
             Fade.To(image, 1, TimeSpan.FromMilliseconds(600));
         }

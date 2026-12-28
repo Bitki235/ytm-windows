@@ -10,6 +10,8 @@
         <!-- A design to choose: picture, name and one sentence; the chosen one has a frame (and a tick, from code) -->
         <Style x:Key="DesignCardStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource YtmPaneEdgeBrush}" />
+            <Setter Property="BorderThickness" Value="{StaticResource YtmPaneEdge}" />
             <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
             <Setter Property="CornerRadius" Value="{StaticResource YtmCardRadius}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -20,7 +22,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Grid Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                             <Border x:Name="Hover" Background="{StaticResource YtmFill8Brush}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
                             <ContentPresenter Content="{TemplateBinding Content}" Margin="10" HorizontalContentAlignment="Stretch"
                                               VerticalContentAlignment="Stretch" />
@@ -63,6 +66,8 @@
         <!-- As on the settings page -->
         <Style x:Key="CardStyle" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource YtmPaneEdgeBrush}" />
+            <Setter Property="BorderThickness" Value="{StaticResource YtmPaneEdge}" />
             <Setter Property="CornerRadius" Value="{StaticResource YtmCardRadius}" />
             <Setter Property="Padding" Value="20,14" />
             <Setter Property="Margin" Value="{StaticResource YtmCardMargin}" />
@@ -79,10 +84,10 @@
         </Style>
         <StaticResource x:Key="ComboBoxBackground" ResourceKey="YtmFill10Brush" />
         <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="YtmFill15Brush" />
-        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="YtmFill20Brush" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="Transparent" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
-        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
+        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="FieldPressedBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="YtmFieldEdgeBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="YtmFieldEdgeBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="YtmFieldEdgeBrush" />
     </Page.Resources>
 
     <Grid>

@@ -104,6 +104,8 @@
             <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="{StaticResource SystemAccentColorLight2}" Opacity="0.8" />
             <SolidColorBrush x:Key="ProgressRingForegroundThemeBrush" Color="{StaticResource SystemAccentColorLight2}" />
         </ResourceDictionary>
+        <!-- With a contrast theme the controls of Windows keep the colours it gives them. Without this entry they would get those above -->
+        <ResourceDictionary x:Key="HighContrast" />
     </ResourceDictionary.ThemeDictionaries>
 
     <SolidColorBrush x:Key="YtmBackgroundBrush" Color="{StaticResource YtmBackgroundColor}" />
@@ -163,7 +165,7 @@
                     </VisualState>
                     <VisualState x:Name="Disabled">
                         <Storyboard>
-                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0" />
+                            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" To="{StaticResource YtmDisabledOpacity}" Duration="0" />
                         </Storyboard>
                     </VisualState>
                 </VisualStateGroup>
@@ -175,8 +177,8 @@
         <Setter Property="Template" Value="{StaticResource YtmButtonTemplate}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmFilledEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmFilledEdge}" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmButtonRadius}" />
@@ -193,14 +195,11 @@
         <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
     </Style>
     <!-- Sort pill of the library ("Recent activity ⌄"): the drop-down keeps its own template, only the look changes -->
-    <!-- Chart trend arrows (Explore, Charts) -->
-    <SolidColorBrush x:Key="TrendUpBrush" Color="#FF2BA640" />
-    <SolidColorBrush x:Key="TrendDownBrush" Color="#FFFF4E45" />
-
     <Style x:Key="PillDropDownButtonStyle" TargetType="DropDownButton">
         <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
         <Setter Property="Foreground" Value="{StaticResource YtmTextBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmFilledEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmFilledEdge}" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmButtonRadius}" />
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="16,0,12,0" />
@@ -255,6 +254,7 @@
 
     <!-- Icon without a fill; a round light shows on hover -->
     <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Width" Value="40" />
         <Setter Property="Height" Value="40" />
         <Setter Property="MinHeight" Value="0" />
@@ -293,6 +293,7 @@
 
     <!-- Side bar entry (Home, Explore, Library): 48 high, radius 8; the selected one gets YtmFill10 from code -->
     <Style x:Key="SideNavButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="MinHeight" Value="48" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmNavRadius}" />
         <Setter Property="Padding" Value="16,0" />
@@ -319,7 +320,10 @@
     <Style x:Key="ProgressLineSliderStyle" TargetType="Slider">
         <Setter Property="IsThumbToolTipEnabled" Value="False" />
         <Setter Property="ManipulationMode" Value="None" />
-        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <!-- The line may lie on the edge of the window -->
+        <Setter Property="FocusVisualMargin" Value="4,0" />
+        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
@@ -331,7 +335,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Rectangle x:Name="HorizontalTrackRect" RenderTransformOrigin="0.5,0.5" Grid.ColumnSpan="3" Height="2" VerticalAlignment="Center"
-                                       Fill="{StaticResource YtmFill20Brush}">
+                                       Fill="{StaticResource YtmTrackBrush}">
                                 <Rectangle.RenderTransform>
                                     <ScaleTransform x:Name="TrackSize" />
                                 </Rectangle.RenderTransform>
@@ -433,7 +437,7 @@
     <Style x:Key="YtmContentDialogStyle" TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
         <Setter Property="CornerRadius" Value="{StaticResource YtmDialogRadius}" />
         <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmDialogEdgeBrush}" />
     </Style>
 
     <Style x:Key="HeadingTextStyle" TargetType="TextBlock">
@@ -577,12 +581,8 @@
         <Setter Property="CornerRadius" Value="{StaticResource YtmRowRadius}" />
     </Style>
 
-    <!-- Hover on a tile cover: the cover darkens towards the bottom, a round play button shows bottom right, the menu top right -->
-    <!-- As on the web (measured 2026-12-21): clear at the top, 65 % black at the bottom edge -->
-    <LinearGradientBrush x:Key="CoverShadeBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0.35" Color="#00000000" />
-        <GradientStop Offset="1" Color="#A6000000" />
-    </LinearGradientBrush>
+    <!-- Hover on a tile cover: the cover darkens towards the bottom (CoverShadeBrush), a round play button shows bottom right, the menu
+         top right -->
     <Style x:Key="TilePlayButtonStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
         <Setter Property="Width" Value="40" />
         <Setter Property="Height" Value="40" />
@@ -591,8 +591,10 @@
         <Setter Property="CornerRadius" Value="{StaticResource YtmIconButtonRadius}" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="Margin" Value="12" />
-        <Setter Property="Background" Value="#99000000" />
-        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="Background" Value="{StaticResource CoverButtonBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource CoverButtonIconBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmFilledEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmFilledEdge}" />
     </Style>
     <Style x:Key="TileMoreButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
         <Setter Property="Width" Value="32" />
@@ -602,10 +604,10 @@
     </Style>
     <!-- Small covers in rows: what the play symbol (hover) and the bars of the playing song stand on -->
     <Style x:Key="CoverHoverStyle" TargetType="Border">
-        <Setter Property="Background" Value="#80000000" />
+        <Setter Property="Background" Value="{StaticResource CoverHoverBrush}" />
     </Style>
     <Style x:Key="CoverPlayingStyle" TargetType="Border">
-        <Setter Property="Background" Value="#99000000" />
+        <Setter Property="Background" Value="{StaticResource CoverPlayingBrush}" />
     </Style>
 
     <!-- Small icon buttons in rows (thumbs, menu): shown on hover -->
@@ -615,12 +617,6 @@
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="FontSize" Value="16" />
     </Style>
-
-    <!-- Gradient behind the title inside a quick pick cover -->
-    <LinearGradientBrush x:Key="CoverCaptionBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Offset="0" Color="#00000000" />
-        <GradientStop Offset="1" Color="#CC000000" />
-    </LinearGradientBrush>
 
     <!--
         Tab bar (now playing, later the library): upper-case labels, grey until selected; the selected tab gets
@@ -659,7 +655,7 @@
                                 <VisualState x:Name="Pressed" />
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                        <Setter Target="Root.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -727,7 +723,7 @@
     <Style x:Key="SideDividerStyle" TargetType="Border">
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="24,8,24,0" />
-        <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="Background" Value="{StaticResource YtmLineBrush}" />
     </Style>
     <Style x:Key="SidePlaylistsTitleStyle" TargetType="TextBlock">
         <Setter Property="Visibility" Value="Collapsed" />
@@ -750,6 +746,8 @@
     <Style x:Key="PlayerBarFillStyle" TargetType="Border">
         <Setter Property="Margin" Value="-8,0,-16,0" />
         <Setter Property="Background" Value="{StaticResource YtmPlayerBarBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmPaneEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource YtmPaneEdge}" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmPlayerBarRadius}" />
     </Style>
     <Style x:Key="PlayerTransportStyle" TargetType="StackPanel">
@@ -833,7 +831,7 @@
         <Setter Property="CornerRadius" Value="{StaticResource YtmCardRadius}" />
         <Setter Property="Background" Value="{StaticResource YtmRaisedBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmLineBrush}" />
     </Style>
     <Style x:Key="PlayerVolumeSliderStyle" TargetType="Slider" BasedOn="{StaticResource DefaultSliderStyle}">
         <Setter Property="Width" Value="96" />
@@ -858,7 +856,7 @@
          or on other windows, dark ones as well, so they have an outline. Symbols and cover are 16 from the edge -->
     <Style x:Key="TrayPaneStyle" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource YtmSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill15Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource TrayEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource YtmCardRadius}" />
     </Style>
@@ -874,9 +872,10 @@
     <Style x:Key="TrayDividerStyle" TargetType="Border">
         <Setter Property="Height" Value="1" />
         <Setter Property="Margin" Value="0,0,0,6" />
-        <Setter Property="Background" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="Background" Value="{StaticResource YtmLineBrush}" />
     </Style>
     <Style x:Key="TrayItemStyle" TargetType="Button" BasedOn="{StaticResource YtmButtonStyle}">
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="40" />
@@ -891,6 +890,10 @@
     <Style x:Key="NowPlayingStyle" TargetType="Grid">
         <Setter Property="Grid.ColumnSpan" Value="3" />
         <Setter Property="Background" Value="{StaticResource YtmFrameBrush}" />
+    </Style>
+    <!-- Behind the panes of the player page, for designs whose panes have gaps between them -->
+    <Style x:Key="NowSheetStyle" TargetType="Border">
+        <Setter Property="Visibility" Value="Collapsed" />
     </Style>
     <Style x:Key="NowTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource AlbumTitleStyle}">
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -910,7 +913,7 @@
     </Style>
     <Style x:Key="TabBarStyle" TargetType="Grid">
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="BorderBrush" Value="{StaticResource YtmFill10Brush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource YtmLineBrush}" />
     </Style>
     <Style x:Key="LibraryTabBarStyle" TargetType="Grid" BasedOn="{StaticResource TabBarStyle}">
     </Style>

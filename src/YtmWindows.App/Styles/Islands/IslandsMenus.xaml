@@ -331,7 +331,7 @@
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="LayoutRoot.Opacity" Value="0.4" />
+                                        <Setter Target="LayoutRoot.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -401,7 +401,7 @@
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="Content.Opacity" Value="0.4" />
+                                        <Setter Target="Content.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Selected">
@@ -438,7 +438,7 @@
                                     <VisualState.Setters>
                                         <Setter Target="LayoutRoot.Background" Value="{StaticResource YtmContainerBrush}" />
                                         <Setter Target="CheckGlyph.Opacity" Value="1" />
-                                        <Setter Target="Content.Opacity" Value="0.4" />
+                                        <Setter Target="Content.Opacity" Value="{StaticResource YtmDisabledOpacity}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>

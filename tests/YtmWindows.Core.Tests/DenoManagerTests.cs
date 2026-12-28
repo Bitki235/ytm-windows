@@ -57,6 +57,33 @@ public sealed class DenoManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_file_that_is_held_for_a_moment_is_waited_for()
+    {
+        // As a virus scanner does right after the trial run
+        var deno = new DenoManager(new HttpClient(_github), Bin)
+        {
+            Runs = (exe, ct) =>
+            {
+                var held = File.Open(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+                _ = Task.Delay(300, ct).ContinueWith(_ => held.Dispose(), TaskScheduler.Default);
+                return Task.FromResult(true);
+            },
+        };
+        await deno.DownloadAsync();
+        Assert.Equal("deno 2.9.10", File.ReadAllText(Exe));
+        Assert.Equal(["deno.exe", "deno.lastcheck"], Directory.GetFiles(Bin).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task An_old_copy_that_stays_in_use_is_kept()
+    {
+        File.WriteAllText(Exe, "old");
+        using (File.Open(Exe, FileMode.Open, FileAccess.Read, FileShare.Read)) await Create().UpdateIfDueAsync(new(2, 9, 9));
+        Assert.Equal("old", File.ReadAllText(Exe));
+        Assert.Equal(["deno.exe"], Directory.GetFiles(Bin).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public async Task Updates_once_a_month_and_only_to_something_newer()
     {
         File.WriteAllText(Exe, "old");
