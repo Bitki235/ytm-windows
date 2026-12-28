@@ -38,8 +38,10 @@ public sealed partial class WavyLine : Panel
     /// <summary>Share of the song in which there is a wave.</summary>
     private const double From = 0.1, To = 0.95;
 
-    private static readonly KeySpline Rise = new() { ControlPoint1 = new(0.2, 0), ControlPoint2 = new(0, 1) };
-    private static readonly KeySpline Fall = new() { ControlPoint1 = new(0.3, 0), ControlPoint2 = new(0.8, 0.15) };
+    // Not static: a KeySpline belongs to the first key frame that takes it, and setting it on that of another line ends the app. There
+    // is another line as soon as the shell is built again, for a change of design or language
+    private readonly KeySpline _rise = new() { ControlPoint1 = new(0.2, 0), ControlPoint2 = new(0, 1) };
+    private readonly KeySpline _fall = new() { ControlPoint1 = new(0.3, 0), ControlPoint2 = new(0.8, 0.15) };
 
     private static readonly UISettings System = new();
 
@@ -164,7 +166,7 @@ public sealed partial class WavyLine : Panel
         _board.Stop();
         Swing = _from.Value = now;
         _to.Value = _wave ? 1 : 0;
-        _to.KeySpline = _wave ? Rise : Fall;
+        _to.KeySpline = _wave ? _rise : _fall;
         // The player also stops for a moment when it jumps or changes the song
         _swing.BeginTime = TimeSpan.FromSeconds(_wave ? 0 : 0.2);
         _board.Begin();

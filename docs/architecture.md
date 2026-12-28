@@ -628,6 +628,8 @@ other desktop; on the usual one none of 200 did, read out in the same way. Run i
   place in song rows) set the gaps with margins instead.
 - **A member called `Content` in the code of a page** hides `Page.Content`, and the XAML compiler only says `WMC9999: XamlType cannot be
   cast to DirectUIXamlType`, without a file name.
+- **A `KeySpline` belongs to one key frame.** Setting the same one on another key frame throws `E_INVALIDARG`, and inside of a callback of
+  XAML that ends the app. So no `static` ones in a control: the shell is built again for another design or language.
 - **An element whose content is higher than its `Height`** is laid out as high as the content and then cut off, round corners
   included. Limit the content (`MaxHeight`) as well when a height is animated.
 
