@@ -852,6 +852,16 @@ public sealed partial class ShellPage : Page
             var width = PageWidth(move == _sideMove ? to : _sideMove.Target, move == _queueMove ? to : _queueMove.Target);
             if (width > 0) Reflow.Begin(ContentFrame, PageWidth(_sideMove.Value, _queueMove.Value), width);
         }
+        // The player page beside the side bar gets another width, too
+        if (Motion.IsOn && move == _sideMove && IsNowPlayingOpen && Grid.GetColumn(NowPlaying) > 0)
+        {
+            NowQueue.BeginTurn(() =>
+            {
+                SideColumn.Width = new GridLength(SideWidth(to));
+                LayoutRoot.UpdateLayout();
+            });
+            SideColumn.Width = new GridLength(SideWidth(_sideMove.Value));
+        }
         move.Go(to);
     }
 
@@ -871,6 +881,7 @@ public sealed partial class ShellPage : Page
     {
         if (FrameMoves) return;
         Reflow.End();
+        NowQueue.EndTurn();
         AlignSearch();
     }
 

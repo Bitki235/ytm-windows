@@ -44,6 +44,10 @@ public sealed partial class QueuePanel : UserControl
     /// <summary>For closing the app, see <see cref="Views.ShellPage.StopTimers"/>.</summary>
     public void StopTimers() => Lyrics.StopTimers();
 
+    /// <summary>The panel goes to another width, see <see cref="LyricsView.BeginTurn"/>.</summary>
+    public void BeginTurn(Action toEnd) => Lyrics.BeginTurn(toEnd);
+    public void EndTurn() => Lyrics.EndTurn();
+
     public QueuePanel()
     {
         InitializeComponent();

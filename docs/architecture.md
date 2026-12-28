@@ -109,6 +109,9 @@ music.youtube.com would go on in there and renew the cookies.
 - `api/get` finds most songs by artist, title and length. Otherwise `api/search` runs with a cleaned title, and only a
   result with the same title and artist counts. The length must match within about two seconds, otherwise the lines of
   a live or video version would run out of step.
+- The app names itself in the `User-Agent` and with its ID from the developer portal of LRCLIB (`Lrclib-App-Id`, public, set in
+  `App.xaml.cs`), which gives higher limits. An ID that LRCLIB does not know gets a 401, so the application there must stay.
+  After a 429 nothing is asked for as long as `Retry-After` says, and up to 30 % longer; until then the plain text shows.
 - LRCLIB answers are kept in memory for the last 20 songs only, never on disk.
 - A pause of at least four seconds, also before the first line, is a line with an empty text (`LrcParser`).
 - `Controls/LyricsView` shows both kinds. Everything that moves there runs in the compositor, so it stays smooth
@@ -132,6 +135,10 @@ music.youtube.com would go on in there and renew the cookies.
 - `Controls/LyricsPanel` gives every line its place at rest, in the size it is sung in (`Core/LyricsRows`). Smaller lines and the
   room around the line being sung are transforms, so following the song needs no new layout, and clicks still meet the right line.
   Lines have a template without visual states or transitions (see the first pitfall below).
+- While the side bar folds, the lines have the layout of the end from the first frame on, in the size and at the places they had
+  before, and go from there (`BeginTurn`): the text grows with the view, the line being sung stays where it is, and a line that gets
+  other rows fades over (`Cross`). Scrolling arrives some frames after the layout, so `Hold` draws the lines as if it was there already.
+  In `Depth` the compositor scales the text, because XAML draws every blurred line anew for each size.
 - It follows `PlaybackService.PositionSeconds` (four times a second) plus a one-shot timer that fires exactly when the
   next line starts. Lines light up 0.2 seconds early. Quick lines shorten all animations (`_glide`).
 - After the user scrolls, the view is left alone for four seconds. With Windows animations off nothing moves.
@@ -498,6 +505,8 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
   - Shelves out of sight keep their width until the end (`ShelfView.Rests`), or a frame would take longer the more shelves there are.
   - `Controls/NavEntry` takes the symbol of an entry from its place in the strip to the one in the wide side bar, as the navigation
     rail of Material does.
+  - The player page beside the side bar gets narrower and wider, too. Everything there follows except for synced lyrics: to lay out all
+    lines takes several frames, so they do not get every width on the way (`LyricsView.BeginTurn`, see [Lyrics](#lyrics)).
 - **Rows of the queue** (`Helpers/RowMoves`): whatever changes the order, the rows start where they were and glide to their new place
   (`ListSync` changes the list, the movement comes afterwards). The one that was moved goes above the others on a fill of its own.
   When more than three pass others (shuffle), all fade in where they belong now. A row that leaves the visible part is gone at once,
@@ -630,6 +639,7 @@ other desktop; on the usual one none of 200 did, read out in the same way. Run i
   cast to DirectUIXamlType`, without a file name.
 - **A `KeySpline` belongs to one key frame.** Setting the same one on another key frame throws `E_INVALIDARG`, and inside of a callback of
   XAML that ends the app. So no `static` ones in a control: the shell is built again for another design or language.
+- **`GetAlphaMask` of a text** always shows the text as it is now. To keep a picture of how it was, lay out a second one.
 - **An element whose content is higher than its `Height`** is laid out as high as the content and then cut off, round corners
   included. Limit the content (`MaxHeight`) as well when a height is animated.
 
