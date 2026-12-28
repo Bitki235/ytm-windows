@@ -16,6 +16,15 @@
                 <!-- Head: wide picture fading into the black page, name, listeners, description and pills on top.
                      With a picture it takes about 45 % of the window height (at most 520), see Page_SizeChanged. -->
                 <Grid x:Name="Head" MinHeight="300">
+                    <!-- Where the picture will be, until it is known -->
+                    <Border x:Name="BannerSpace" IsHitTestVisible="False" Opacity="0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="{StaticResource YtmFill10Color}" Offset="0" />
+                                <GradientStop Color="Transparent" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
                     <Border x:Name="BannerHost" />
                     <StackPanel VerticalAlignment="Bottom" Spacing="8" Padding="0,48,0,20" h:PageLayout.Centered="True">
                         <Grid Width="160" Height="160" HorizontalAlignment="Left" CornerRadius="80" Margin="0,0,0,8"
@@ -26,6 +35,7 @@
                         </Grid>
                         <TextBlock Text="{x:Bind VM.Name, Mode=OneWay}" Style="{StaticResource DisplayTitleStyle}" AutomationProperties.HeadingLevel="Level1"
                                    TextWrapping="Wrap" MaxLines="2" />
+                        <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="ArtistHead" h:PageLayout.Centered="False" Padding="0" />
                         <TextBlock Text="{x:Bind VM.MonthlyListeners, Mode=OneWay}" Style="{StaticResource SecondaryTextStyle}"
                                    Visibility="{x:Bind h:Ui.Visible(VM.HasMonthlyListeners), Mode=OneWay}" />
                         <StackPanel MaxWidth="720" HorizontalAlignment="Left" Spacing="2"
@@ -66,6 +76,7 @@
 
                 <!-- Top songs: five rows, a click plays the song followed by its mix -->
                 <StackPanel h:PageLayout.Centered="True">
+                <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="ArtistShelves" h:PageLayout.Centered="False" Padding="0" />
                 <StackPanel Margin="0,8,0,30" Visibility="{x:Bind h:Ui.Visible(VM.HasTopSongs), Mode=OneWay}">
                     <Grid Margin="6,0,0,6">
                         <TextBlock Text="{x:Bind VM.TopSongsTitle, Mode=OneWay}" Style="{StaticResource ShelfTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
@@ -165,8 +176,6 @@
                 <c:PlayerSpace />
             </StackPanel>
         </ScrollViewer>
-
-        <c:LoadingSkeleton IsActive="{x:Bind VM.IsLoading, Mode=OneWay}" Kind="Rows" />
 
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420"
                     Visibility="{x:Bind h:Ui.Visible(VM.HasFailed), Mode=OneWay}">

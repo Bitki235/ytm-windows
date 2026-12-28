@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Without speakers or headphones the app says that Windows cannot play sound, instead of blaming YouTube, and stays with the song instead of
   skipping three. Play goes on at the same place once a device is there.
 - Going back to the design *Islands* while a song is playing no longer crashes the app.
+- While the page of an artist loads, its placeholder has the shape of that page instead of a list of songs.
 - A virus scanner that still looks at yt-dlp or Deno right after the download no longer makes the whole download fail. The app waits
   for it for a moment.
 
