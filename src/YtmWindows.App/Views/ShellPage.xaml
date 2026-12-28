@@ -255,6 +255,7 @@
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="NowSlide" />
             </Grid.RenderTransform>
+            <Border Style="{StaticResource NowSheetStyle}" />
             <c:NowPlayingPanel>
                 <!-- Content is the playing song -->
                 <ContentPresenter x:Name="NowCoverView" ContentTemplate="{StaticResource NowCoverTemplate}" />

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   skipping three. Play goes on at the same place once a device is there.
 - Going back to the design *Islands* while a song is playing no longer crashes the app.
 - Folding the side bar with the lyrics open on the player page is smooth. Before, it stuttered, and the lines flickered and jumped.
+- In *Islands* no square corners come along any more when the player page opens or closes.
 - While the page of an artist loads, its placeholder has the shape of that page instead of a list of songs.
 - A virus scanner that still looks at yt-dlp or Deno right after the download no longer makes the whole download fail. The app waits
   for it for a moment.

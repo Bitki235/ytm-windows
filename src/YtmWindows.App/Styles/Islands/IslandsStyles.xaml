@@ -870,6 +870,12 @@
     <Style x:Key="NowPlayingStyle" TargetType="Grid">
         <Setter Property="Grid.Column" Value="1" />
         <Setter Property="Grid.ColumnSpan" Value="2" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <!-- As large and as round as the pane of the page it slides over, or square corners would come along with the round panes -->
+    <Style x:Key="NowSheetStyle" TargetType="Border">
+        <Setter Property="Margin" Value="{StaticResource YtmPageMargin}" />
+        <Setter Property="CornerRadius" Value="{StaticResource YtmPageRadius}" />
         <Setter Property="Background" Value="{StaticResource YtmFrameBrush}" />
     </Style>
     <DataTemplate x:Key="NowCoverTemplate" x:DataType="m:Track">

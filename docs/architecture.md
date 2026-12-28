@@ -515,8 +515,9 @@ a second. With "Animation effects" of Windows off (`Motion.IsOn`) nothing moves 
 - **Pages** fade in; `YtmPageShift` lets them come from the right when they lead on and from the left on the way back. The places
   of the side bar only fade, they stand beside each other. `Theme.xaml` takes the entrance movement of Windows away from lists: it
   would run for more than half a second on top of that.
-- **Player page**: `YtmPlayerPageRise` 0 slides it up over the full height. Where the colours of the window show through it
-  (Floating) the page below makes way first, and it only rises a little.
+- **Player page**: `YtmPlayerPageRise` 0 slides it up over the full height. In Islands a sheet with the corners of the page lies behind its
+  panes (`NowSheetStyle`). Where the colours of the window show through it (Floating) the page below makes way first, and it only rises a
+  little.
 
 ## Accessibility
 

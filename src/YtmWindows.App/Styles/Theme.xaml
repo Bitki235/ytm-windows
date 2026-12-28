@@ -891,6 +891,10 @@
         <Setter Property="Grid.ColumnSpan" Value="3" />
         <Setter Property="Background" Value="{StaticResource YtmFrameBrush}" />
     </Style>
+    <!-- Behind the panes of the player page, for designs whose panes have gaps between them -->
+    <Style x:Key="NowSheetStyle" TargetType="Border">
+        <Setter Property="Visibility" Value="Collapsed" />
+    </Style>
     <Style x:Key="NowTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource AlbumTitleStyle}">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="TextAlignment" Value="Center" />
