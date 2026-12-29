@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    Only on the dev branch, not for a release: marks the app as a dev build, e.g. 0.9.0-dev.93f71ba. The version shows up
+    in the first line of the log, in the settings and in problem reports; the last part is the commit it was built from.
+  -->
+  <Target Name="MarkDevBuild" BeforeTargets="AddSourceRevisionToInformationalVersion" Condition="'$(MSBuildProjectName)' == 'YtmWindows.App'">
+    <PropertyGroup>
+      <InformationalVersion>$(Version)-dev</InformationalVersion>
+      <InformationalVersion Condition="'$(SourceRevisionId)' != ''">$(Version)-dev.$(SourceRevisionId.Substring(0, 7))</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+</Project>
