@@ -33,6 +33,8 @@ public sealed class PhoneRemoteService : IRemotePlayer
     private readonly HttpClient _http;
     private readonly SettingsStore _settings;
     private readonly RemoteReceiver _receiver;
+    private readonly PhoneDoor _door = new();
+    private readonly LoungeScreenStore _screens = new(Path.Combine(App.DataDirectory, "screen.bin"));
     private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
     private readonly DispatcherQueueTimer _timer;
     private readonly Dictionary<string, Track> _known = [];
@@ -44,6 +46,8 @@ public sealed class PhoneRemoteService : IRemotePlayer
     private CancellationTokenSource? _loading;
     private Task _work = Task.CompletedTask;
     private bool _switching, _stopped;
+    /// <summary>A declined phone is there: go on in a new room, without it.</summary>
+    private bool _moving;
 
     public PhoneRemoteService(PlaybackService player, YouTubeMusicApi api, LikeService likes, HttpClient http, SettingsStore settings)
     {
@@ -57,6 +61,7 @@ public sealed class PhoneRemoteService : IRemotePlayer
         _receiver.PhonesChanged += () =>
         {
             Log.Info($"Phones connected: {_receiver.Phones.Count}{(_receiver.Asking is null ? "" : ", one more asks")}");
+            LookAtDoor();
             StatusChanged?.Invoke();
         };
         _timer = _dispatcher.CreateTimer();
@@ -114,6 +119,7 @@ public sealed class PhoneRemoteService : IRemotePlayer
         if (_stopped || ReferenceEquals(_decidedOn, _settings.Current.KnownPhones)) return;
         _decidedOn = _settings.Current.KnownPhones;
         _receiver.Decided();
+        LookAtDoor(); // also when no phone is there
         StatusChanged?.Invoke();
     }
 
@@ -122,7 +128,7 @@ public sealed class PhoneRemoteService : IRemotePlayer
 
     private bool IsWanted => _settings.Current.PhoneRemote && !DemoMode.IsOn;
     /// <summary>What runs is what the settings ask for. YouTube takes a new name only with a new connection.</summary>
-    private bool IsApplied => _lounge is null ? !IsWanted : IsWanted && _openAs == ScreenName;
+    private bool IsApplied => _lounge is null ? !IsWanted && _dial is null : IsWanted && _openAs == ScreenName && !_moving;
 
     public void Start()
     {
@@ -140,7 +146,7 @@ public sealed class PhoneRemoteService : IRemotePlayer
         {
             while (!_stopped && !IsApplied)
             {
-                if (_lounge is null) Open();
+                if (_lounge is null && IsWanted && (_dial is null || _openAs == ScreenName)) Open();
                 else await CloseAsync();
             }
         }
@@ -153,7 +159,7 @@ public sealed class PhoneRemoteService : IRemotePlayer
     {
         var name = _openAs = ScreenName;
         LoungeConnection? lounge = null;
-        lounge = new LoungeConnection(_http, new LoungeScreenStore(Path.Combine(App.DataDirectory, "screen.bin")), name,
+        lounge = new LoungeConnection(_http, _screens, name,
             commands => Post(lounge, () => _receiver.Handle(commands)));
         _lounge = lounge;
         lounge.ConnectedChanged += _ => Post(lounge, () =>
@@ -162,7 +168,12 @@ public sealed class PhoneRemoteService : IRemotePlayer
             StatusChanged?.Invoke();
         });
         _timer.Start();
-        _dial = new DialServer(name, lounge.Screen.DeviceId, lounge.PairAsync, LocalOnly);
+        if (_dial is not null)
+        {
+            StatusChanged?.Invoke();
+            return; // only the room is new
+        }
+        _dial = new DialServer(name, lounge.Screen.DeviceId, PairAsync, LocalOnly, _door.IsClosedTo);
         try
         {
             _dial.Start();
@@ -177,15 +188,42 @@ public sealed class PhoneRemoteService : IRemotePlayer
         if (!_stopped && (from is null || ReferenceEquals(from, _lounge))) action();
     });
 
+    /// <summary>Comes from the network, on a background thread.</summary>
+    private async Task PairAsync(string code, IPAddress from, CancellationToken ct)
+    {
+        var lounge = _lounge ?? throw new HttpRequestException("There is no connection right now.");
+        _door.Pairing(from);
+        try { await lounge.PairAsync(code, ct).ConfigureAwait(false); }
+        catch
+        {
+            _door.PairingFailed(from);
+            throw;
+        }
+    }
+
+    private void LookAtDoor()
+    {
+        if (!_door.ShouldMove(_receiver.Present, AccessOf) || _moving || _stopped) return;
+        _moving = true;
+        _dispatcher.TryEnqueue(() => _ = ApplyAsync()); // not while the phones are being told
+    }
+
     private async Task CloseAsync()
     {
+        // Phones can go on looking for this computer while only the room changes
+        var move = _moving && IsWanted && _openAs == ScreenName;
         _timer.Stop();
-        _loading?.Cancel();
-        var (lounge, dial) = (_lounge, _dial);
-        (_lounge, _dial) = (null, null);
+        if (!move) _loading?.Cancel();
+        var (lounge, dial) = (_lounge, move ? null : _dial);
+        _lounge = null;
+        if (!move) _dial = null;
         _receiver.Forget();
         if (dial is not null) await dial.DisposeAsync();
         if (lounge is not null) await lounge.DisposeAsync();
+        if (!_moving) return;
+        _moving = false;
+        _screens.Save(_screens.Load().WithoutRoom());
+        Log.Info("On to a new room without the declined phone");
     }
 
     /// <summary>Says goodbye to the phone when the app closes.</summary>

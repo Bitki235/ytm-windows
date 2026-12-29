@@ -21,7 +21,8 @@ public sealed class DialServer : IAsyncDisposable
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
     private readonly string _name, _id;
-    private readonly Func<string, CancellationToken, Task> _onCode;
+    private readonly Func<string, IPAddress, CancellationToken, Task> _onCode;
+    private readonly Func<IPAddress, bool> _isClosedTo;
     private readonly bool _localOnly;
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _slots = new(MaxAtOnce, MaxAtOnce);
@@ -31,13 +32,16 @@ public sealed class DialServer : IAsyncDisposable
     private Task _running = Task.CompletedTask;
 
     /// <param name="id">Stays the same over restarts, so that phones recognise the computer.</param>
-    /// <param name="onCode">Pairs with the phone that left this code.</param>
+    /// <param name="onCode">Pairs with the phone that left this code, and where it is in the network.</param>
     /// <param name="localOnly">For tests: stay on 127.0.0.1, so that the firewall does not ask.</param>
-    public DialServer(string name, string id, Func<string, CancellationToken, Task> onCode, bool localOnly = false)
+    /// <param name="isClosedTo">Addresses that get no answer to a search and cannot pair.</param>
+    public DialServer(string name, string id, Func<string, IPAddress, CancellationToken, Task> onCode, bool localOnly = false,
+        Func<IPAddress, bool>? isClosedTo = null)
     {
         _name = name;
         _id = id;
         _onCode = onCode;
+        _isClosedTo = isClosedTo ?? (_ => false);
         _localOnly = localOnly;
     }
 
@@ -103,7 +107,7 @@ public sealed class DialServer : IAsyncDisposable
             {
                 var got = await _search!.ReceiveFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), ct).ConfigureAwait(false);
                 var from = (IPEndPoint)got.RemoteEndPoint;
-                if (!IsPrivate(from.Address) || !IsSearch(Encoding.ASCII.GetString(buffer, 0, got.ReceivedBytes))) continue;
+                if (!IsPrivate(from.Address) || _isClosedTo(from.Address) || !IsSearch(Encoding.ASCII.GetString(buffer, 0, got.ReceivedBytes))) continue;
                 var answer = SearchAnswer(LocalAddressFor(from), Port, _id);
                 await _search.SendToAsync(Encoding.ASCII.GetBytes(answer), SocketFlags.None, from, ct).ConfigureAwait(false);
             }
@@ -175,7 +179,7 @@ public sealed class DialServer : IAsyncDisposable
                 var stream = client.GetStream();
                 if (await ReadAsync(stream, limit.Token).ConfigureAwait(false) is not { } request) return;
                 var address = ((IPEndPoint)client.Client.LocalEndPoint!).Address;
-                var answer = await AnswerAsync(request, $"http://{address}:{Port}", limit.Token).ConfigureAwait(false);
+                var answer = await AnswerAsync(request, from.Address, $"http://{address}:{Port}", limit.Token).ConfigureAwait(false);
                 await stream.WriteAsync(Encoding.UTF8.GetBytes(answer), limit.Token).ConfigureAwait(false);
                 client.Client.Shutdown(SocketShutdown.Send);
             }
@@ -217,9 +221,14 @@ public sealed class DialServer : IAsyncDisposable
         return new Request(first[0], first[1].Split('?')[0], headers, Encoding.UTF8.GetString(buffer, body, size));
     }
 
-    private async Task<string> AnswerAsync(Request request, string self, CancellationToken ct)
+    private async Task<string> AnswerAsync(Request request, IPAddress from, string self, CancellationToken ct)
     {
         if (!IsAllowed(request.Headers)) return Answer("403 Forbidden");
+        if (_isClosedTo(from))
+        {
+            Log.Info("Turned away a declined phone");
+            return Answer("403 Forbidden");
+        }
         switch (request.Method, request.Path.TrimEnd('/'))
         {
             case ("GET", "/dd.xml"):
@@ -232,7 +241,7 @@ public sealed class DialServer : IAsyncDisposable
                     Log.Info("A phone called without YouTube Music");
                     return Answer("503 Service Unavailable");
                 }
-                try { await _onCode(code, ct).ConfigureAwait(false); }
+                try { await _onCode(code, from, ct).ConfigureAwait(false); }
                 catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
                 {
                     Log.Info($"Could not pair with the phone: {ex.GetType().Name}: {ex.Message}");

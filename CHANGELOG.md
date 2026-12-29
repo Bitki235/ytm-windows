@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A new phone has to be allowed before it can control the playback. A declined one is ignored and does not ask again. Phones that were used
-  before have to be allowed once.
+  before have to be allowed once. Declining a phone disconnects all of them, so that it cannot get in the way of the others; the allowed ones
+  choose the PC once more.
 - *Settings → Cast*, a section of its own for what was called *Control with your phone (test)*: the name of the PC and a table of the phones,
   with who is connected and who is allowed.
 - Contrast themes of Windows: all three designs take the colours of the theme, without those of a cover, and follow a change at once.
