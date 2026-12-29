@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using YtmWindows.Core.Playback;
 
@@ -122,13 +124,27 @@ public sealed class RemoteReceiver(IRemotePlayer player, Action<IReadOnlyList<Lo
         "setVolume", "getSubtitlesTrack", "getPartyGamesMode", "getDiscoveryDeviceId", "onUserActivity", "noop", "c", "S"];
 
     /// <summary>What a phone sends is not documented, so the log keeps it, without songs and names.</summary>
-    private static void Note(LoungeCommand command)
+    private void Note(LoungeCommand command)
     {
+        NoteFields(command.Name, command.Data);
         if (Usual.Contains(command.Name) && command.Text("delta") is null) return;
         var modes = string.Concat(new[] { "shuffleEnabled", "loopEnabled", "loopMode", "autoplayMode", "delta" }
             .Where(key => command.Text(key) is not null).Select(key => $" {key}={command.Text(key)}"));
         Log.Info($"From the phone: {command.Name}{modes}");
     }
+
+    // Only on the dev branch, for the test with real phones: does the ID of a phone stay the same, and does anything say which phone a
+    // command is from? Only the names of the fields, never what is in them; of the ID a short mark that does not lead back to it.
+    private readonly HashSet<string> _noted = [];
+
+    private void NoteFields(string what, JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object) return;
+        var fields = string.Join(' ', data.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        if (_noted.Add($"{what} {fields}")) Log.Info($"Test: {what} has {fields}");
+    }
+
+    private static string MarkOf(string id) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)))[..6];
 
     private void Handle(LoungeCommand command)
     {
@@ -234,6 +250,8 @@ public sealed class RemoteReceiver(IRemotePlayer player, Action<IReadOnlyList<Lo
         foreach (var device in doc.RootElement.EnumerateArray())
             if (Str(device, "type") == "REMOTE_CONTROL" && Str(device, "id") is { } id)
             {
+                NoteFields("phone", device);
+                if (!_phones.ContainsKey(id)) Log.Info($"Test: phone {MarkOf(id)} is {AccessOf(id)}");
                 if (!_phones.ContainsKey(id)) Log.Info($"A phone with {Str(device, "app")}, theme {Str(device, "theme")}, that can {Str(device, "capabilities")}");
                 _allKnowRepeatOne &= Str(device, "capabilities")?.Split(',').Contains("mlm") == true;
                 phones[id] = Str(device, "name") is { Length: > 0 } name ? name : Str(device, "clientName") ?? "";
