@@ -515,7 +515,7 @@ public class PhoneRemoteTests
     public async Task A_phone_finds_the_address_and_leaves_its_code()
     {
         string? got = null;
-        await using var dial = new DialServer("A & B", "id-1", (code, _) => { got = code; return code == "bad" ? throw new HttpRequestException() : Task.CompletedTask; }, localOnly: true);
+        await using var dial = new DialServer("A & B", "id-1", (code, _, _) => { got = code; return code == "bad" ? throw new HttpRequestException() : Task.CompletedTask; }, localOnly: true);
         dial.Start();
         using var http = new HttpClient();
         var root = $"http://127.0.0.1:{dial.Port}";
@@ -538,7 +538,7 @@ public class PhoneRemoteTests
     public async Task A_search_in_the_network_leads_to_the_address()
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await using var dial = new DialServer("x", "id-1", (_, _) => Task.CompletedTask, localOnly: true);
+        await using var dial = new DialServer("x", "id-1", (_, _, _) => Task.CompletedTask, localOnly: true);
         dial.Start();
         using var phone = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         phone.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, IPAddress.Loopback.GetAddressBytes());
@@ -559,13 +559,113 @@ public class PhoneRemoteTests
     public async Task Web_pages_cannot_leave_a_code(string header, string value)
     {
         var called = false;
-        await using var dial = new DialServer("x", "id", (_, _) => { called = true; return Task.CompletedTask; }, localOnly: true);
+        await using var dial = new DialServer("x", "id", (_, _, _) => { called = true; return Task.CompletedTask; }, localOnly: true);
         dial.Start();
         using var http = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{dial.Port}/apps/YouTube") { Content = new StringContent("pairingCode=c&theme=m") };
         request.Headers.TryAddWithoutValidation(header, value);
         Assert.Equal(HttpStatusCode.Forbidden, (await http.SendAsync(request)).StatusCode);
         Assert.False(called);
+    }
+
+    [Fact]
+    public async Task A_declined_phone_cannot_pair_from_the_same_address()
+    {
+        var (called, closed) = (0, true);
+        await using var dial = new DialServer("x", "id", (_, from, _) => { called += IPAddress.IsLoopback(from) ? 1 : 0; return Task.CompletedTask; },
+            localOnly: true, _ => closed);
+        dial.Start();
+        using var http = new HttpClient();
+        async Task<HttpStatusCode> Pair() =>
+            (await http.PostAsync($"http://127.0.0.1:{dial.Port}/apps/YouTube", new StringContent("pairingCode=c&theme=m"))).StatusCode;
+        Assert.Equal((HttpStatusCode.Forbidden, 0), (await Pair(), called));
+        closed = false;
+        Assert.Equal(HttpStatusCode.Created, await Pair());
+        Assert.Equal(1, called);
+    }
+
+    // Door
+
+    private static readonly IPAddress Home = IPAddress.Parse("192.168.0.5"), Other = IPAddress.Parse("192.168.0.6");
+
+    private bool Look(PhoneDoor door, params string[] present) => door.ShouldMove(present, id => _access.GetValueOrDefault(id));
+
+    [Fact]
+    public void Declining_a_phone_moves_the_others_and_closes_its_address()
+    {
+        var door = new PhoneDoor(() => _now);
+        _access["Mine"] = PhoneAccess.Allowed;
+        door.Pairing(Other);
+        Assert.False(Look(door, "Mine"));
+        door.Pairing(Home.MapToIPv6());
+        Assert.False(Look(door, "Mine", "Guest")); // the app asks first
+        _access["Guest"] = PhoneAccess.Blocked;
+        Assert.True(Look(door, "Mine", "Guest"));
+        Assert.False(Look(door, "Mine", "Guest")); // once is enough
+        Assert.False(Look(door));
+        Assert.Equal((true, false), (door.IsClosedTo(Home), door.IsClosedTo(Other)));
+
+        _now += PhoneDoor.ClosedFor;
+        Assert.False(door.IsClosedTo(Home)); // may belong to another phone by now
+    }
+
+    [Fact]
+    public void Allowing_a_declined_phone_opens_the_door_again()
+    {
+        var door = new PhoneDoor(() => _now);
+        _access["Guest"] = PhoneAccess.Blocked;
+        door.Pairing(Home);
+        Assert.True(Look(door, "Guest"));
+        Look(door);
+        Assert.True(door.IsClosedTo(Home));
+        _access["Guest"] = PhoneAccess.Allowed;
+        Assert.False(Look(door));
+        Assert.False(door.IsClosedTo(Home));
+    }
+
+    /// <summary>Otherwise it could throw out the allowed phones again and again.</summary>
+    [Fact]
+    public void A_declined_phone_that_always_gets_in_stays()
+    {
+        var door = new PhoneDoor(() => _now);
+        _access["Guest"] = PhoneAccess.Blocked;
+        for (var i = 0; i < PhoneDoor.MaxMoves; i++)
+        {
+            Assert.True(Look(door, "Guest"));
+            Look(door);
+        }
+        Assert.False(Look(door, "Guest"));
+    }
+
+    [Fact]
+    public void An_address_is_only_closed_when_it_is_certain()
+    {
+        _access["Guest"] = PhoneAccess.Blocked;
+        var two = new PhoneDoor(() => _now); // two pair at the same time
+        two.Pairing(Home);
+        two.Pairing(Other);
+        Assert.True(Look(two, "Guest"));
+        Assert.False(two.IsClosedTo(Home) || two.IsClosedTo(Other));
+
+        var old = new PhoneDoor(() => _now); // came back by itself, long after somebody has paired
+        old.Pairing(Home);
+        _now += PhoneDoor.Fresh + TimeSpan.FromSeconds(1);
+        Assert.True(Look(old, "Guest"));
+        Assert.False(old.IsClosedTo(Home));
+
+        var failed = new PhoneDoor(() => _now);
+        failed.Pairing(Home);
+        failed.PairingFailed(Home);
+        Assert.True(Look(failed, "Guest"));
+        Assert.False(failed.IsClosedTo(Home));
+
+        _access["Browser"] = PhoneAccess.Allowed; // on the same computer
+        var shared = new PhoneDoor(() => _now);
+        shared.Pairing(Home);
+        Look(shared, "Browser");
+        shared.Pairing(Home);
+        Assert.True(Look(shared, "Browser", "Guest"));
+        Assert.False(shared.IsClosedTo(Home));
     }
 
     // Lounge
@@ -585,7 +685,7 @@ public class PhoneRemoteTests
             if (url.Contains("generate_screen_id")) return Ok($"{{\"screenId\":\"screen{++Screens}\",\"screenIdSecret\":\"s+{Screens}=\"}}");
             if (url.Contains("get_lounge_token_batch")) return Ok("{\"screens\":[{\"loungeToken\":\"token\"}]}");
             if (url.Contains("register_pairing_code")) { Up.Writer.TryWrite("pair " + body); return Ok(""); }
-            Assert.Contains("screenIdSecret=s%2B1%3D&enforce_screen_id_secret_validation=true", url);
+            Assert.Contains($"screenIdSecret=s%2B{Screens}%3D&enforce_screen_id_secret_validation=true", url);
             if (request.Method == HttpMethod.Get)
             {
                 var text = await Down.Reader.ReadAsync(ct);
@@ -648,6 +748,22 @@ public class PhoneRemoteTests
         await connection.DisposeAsync();
         Assert.Contains("loungeScreenDisconnected", await lounge.Up.Reader.ReadAsync(limit.Token));
         Assert.Equal(("screen1", "s+1="), (store.Screen.Id, store.Screen.Secret));
+    }
+
+    [Fact]
+    public async Task Without_its_room_the_computer_gets_a_new_one()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var store = new MemoryStore();
+        var device = store.Screen.DeviceId;
+        using var http = new HttpClient(new FakeLounge());
+        for (var room = 1; room <= 2; room++)
+        {
+            var ready = new TaskCompletionSource();
+            await using (new LoungeConnection(http, store, "Test", _ => ready.TrySetResult())) await ready.Task.WaitAsync(limit.Token);
+            Assert.Equal(new LoungeScreen(device, $"screen{room}", $"s+{room}="), store.Screen);
+            store.Screen = store.Screen.WithoutRoom();
+        }
     }
 
     private sealed class MemoryStore : ILoungeScreenStore

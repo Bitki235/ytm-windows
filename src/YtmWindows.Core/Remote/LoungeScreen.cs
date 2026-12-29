@@ -11,6 +11,9 @@ namespace YtmWindows.Core.Remote;
 public sealed record LoungeScreen(string DeviceId, string? Id = null, string? Secret = null)
 {
     public static LoungeScreen New() => new(Guid.NewGuid().ToString());
+
+    /// <summary>The same computer for the search of the phones, but YouTube gives it a new room with the next connection.</summary>
+    public LoungeScreen WithoutRoom() => this with { Id = null, Secret = null };
 }
 
 /// <summary>Keeps the screen, so that a phone finds the same one after a restart.</summary>
